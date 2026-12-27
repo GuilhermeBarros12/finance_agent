@@ -231,7 +231,7 @@ test('lista de fontes mostra o estado de permissão de cada uma, com texto', asy
     expect(item.textContent).toContain(`${day}/${month}/${year}`)
   }
   expect(within(section).getAllByRole('img', { name: 'Permissão de coleta: Indefinida' })).toHaveLength(2)
-  expect(within(section).getAllByRole('img', { name: 'Permissão de coleta: Permitida' })).toHaveLength(1)
+  expect(within(section).getAllByRole('img', { name: 'Permissão de coleta: Permitida' })).toHaveLength(2)
   expect(section.textContent).toContain('por conta e risco próprios')
 })
 

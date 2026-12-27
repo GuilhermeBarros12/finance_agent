@@ -51,7 +51,7 @@
         }
       }
     },
-    "statusinvest": {
+    "cvm": {
       "DEMO3": {
         "price_to_book": {
           "raw": "1,51",

@@ -34,7 +34,7 @@ export const SNAP = "d0000000-0000-4000-8000-000000000001";
 
 const RUN = "c0000000-0000-4000-8000-000000000001";
 const SRC_FUND = "fundamentus";
-const SRC_STATUS = "statusinvest";
+const SRC_CVM = "cvm";
 
 export interface StoredRun extends RunRow {
   user_id: string;
@@ -125,7 +125,7 @@ export function defaultMarket() {
   const e = (n: number) => `e0000000-0000-4000-8000-00000000000${n}`;
   const observations: ObservationRow[] = [
     obs(1, A_DEMO, "price_to_book", SRC_FUND, "1,50", "1.50", "ratio", null),
-    obs(2, A_DEMO, "price_to_book", SRC_STATUS, "1,51", "1.51", "ratio", null),
+    obs(2, A_DEMO, "price_to_book", SRC_CVM, "1,51", "1.51", "ratio", null),
     obs(
       3,
       A_DEMO,
@@ -140,7 +140,7 @@ export function defaultMarket() {
       4,
       A_DEMO,
       "dividend_yield",
-      SRC_STATUS,
+      SRC_CVM,
       "9,10%",
       "9.10",
       "percent",
@@ -160,7 +160,7 @@ export function defaultMarket() {
       6,
       A_TEST,
       "price_to_earnings",
-      SRC_STATUS,
+      SRC_CVM,
       "9,8",
       "9.8",
       "ratio",

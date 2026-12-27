@@ -18,15 +18,26 @@ def _write(tmp_path, data) -> object:
 
 def test_arquivo_real_carrega():
     m = load_methodologies()
-    assert m.version == "provisoria-1"
+    assert m.version == "provisoria-2"
     assert m.metrics["quote_price"].verdict is Verdict.SINGLE_SOURCE
 
 
-def test_nenhum_campo_comparable_na_versao_provisoria():
+def test_so_pl_pvp_e_roe_sao_comparaveis_com_a_cvm():
     m = load_methodologies()
-    assert all(x.verdict is not Verdict.COMPARABLE for x in m.metrics.values())
-    for name in ("price_to_book", "price_to_earnings", "dividend_yield", "roe"):
-        assert m.metrics[name].verdict is Verdict.INSUFFICIENT_METADATA
+    for name in ("price_to_book", "price_to_earnings", "roe"):
+        metric = m.metrics[name]
+        assert metric.verdict is Verdict.COMPARABLE
+        fundamentus, cvm = metric.sources["fundamentus"], metric.sources["cvm"]
+        assert (fundamentus.formula, fundamentus.window, fundamentus.basis) == (
+            cvm.formula,
+            cvm.window,
+            cvm.basis,
+        )
+        assert cvm.formula and cvm.window == "ttm"
+        # O Fundamentus não informa data-base: não é declarado como se informasse.
+        assert fundamentus.reference_date_available is False
+    assert m.metrics["dividend_yield"].verdict is Verdict.SINGLE_SOURCE
+    assert set(m.metrics["dividend_yield"].sources) == {"fundamentus"}
 
 
 def test_veredito_invalido_e_rejeitado(tmp_path):

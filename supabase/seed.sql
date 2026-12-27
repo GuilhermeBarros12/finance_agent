@@ -1,5 +1,6 @@
 -- Dados sintéticos para desenvolvimento local (T08). Tickers e valores inventados.
 -- Cobre os quatro estados pedidos: verified, divergent, missing e incomparable.
+-- A segunda fonte é a CVM; statusinvest segue cadastrada só para o link de consulta manual.
 
 insert into public.assets (id, symbol, asset_class, name) values
   ('a0000000-0000-4000-8000-000000000001', 'DEMO3', 'stock', 'Demo S.A. (fictícia)'),
@@ -8,7 +9,8 @@ insert into public.assets (id, symbol, asset_class, name) values
 insert into public.data_sources (id, code, display_name, base_url) values
   ('b0000000-0000-4000-8000-000000000001', 'fundamentus', 'Fundamentus', 'https://www.fundamentus.com.br'),
   ('b0000000-0000-4000-8000-000000000002', 'statusinvest', 'StatusInvest', 'https://statusinvest.com.br'),
-  ('b0000000-0000-4000-8000-000000000003', 'brapi', 'brapi', 'https://brapi.dev');
+  ('b0000000-0000-4000-8000-000000000003', 'brapi', 'brapi', 'https://brapi.dev'),
+  ('b0000000-0000-4000-8000-000000000004', 'cvm', 'CVM (dados abertos)', 'https://dados.cvm.gov.br');
 
 insert into public.collection_runs (id, started_at, finished_at, status, summary) values
   ('c0000000-0000-4000-8000-000000000001', '2026-09-18T20:00:00Z', '2026-09-18T20:05:00Z',
@@ -33,9 +35,9 @@ values
    'https://www.fundamentus.com.br/exemplo/DEMO3', 'provisional', 'c0000000-0000-4000-8000-000000000001',
    'seed-1', repeat('a', 64)),
   ('e0000000-0000-4000-8000-000000000002', 'd0000000-0000-4000-8000-000000000001',
-   'a0000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000002',
+   'a0000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000004',
    'price_to_book', '1,51', 1.51, 'ratio', null, '2026-09-18', '2026-09-18T20:02:00Z',
-   'https://statusinvest.com.br/exemplo/DEMO3', 'provisional', 'c0000000-0000-4000-8000-000000000001',
+   'https://dados.cvm.gov.br/exemplo/DEMO3', 'provisional', 'c0000000-0000-4000-8000-000000000001',
    'seed-1', repeat('b', 64)),
   -- DEMO3 dividend_yield: fontes divergem (divergent)
   ('e0000000-0000-4000-8000-000000000003', 'd0000000-0000-4000-8000-000000000001',
@@ -44,9 +46,9 @@ values
    'https://www.fundamentus.com.br/exemplo/DEMO3', 'provisional', 'c0000000-0000-4000-8000-000000000001',
    'seed-1', repeat('a', 64)),
   ('e0000000-0000-4000-8000-000000000004', 'd0000000-0000-4000-8000-000000000001',
-   'a0000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000002',
+   'a0000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000004',
    'dividend_yield', '9,10%', 9.10, 'percent', null, '2026-09-18', '2026-09-18T20:02:00Z',
-   'https://statusinvest.com.br/exemplo/DEMO3', 'provisional', 'c0000000-0000-4000-8000-000000000001',
+   'https://dados.cvm.gov.br/exemplo/DEMO3', 'provisional', 'c0000000-0000-4000-8000-000000000001',
    'seed-1', repeat('b', 64)),
   -- TEST4 price_to_earnings: janelas diferentes (incomparable)
   ('e0000000-0000-4000-8000-000000000005', 'd0000000-0000-4000-8000-000000000001',
@@ -55,9 +57,9 @@ values
    'https://www.fundamentus.com.br/exemplo/TEST4', 'provisional', 'c0000000-0000-4000-8000-000000000001',
    'seed-1', repeat('c', 64)),
   ('e0000000-0000-4000-8000-000000000006', 'd0000000-0000-4000-8000-000000000001',
-   'a0000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-000000000002',
+   'a0000000-0000-4000-8000-000000000002', 'b0000000-0000-4000-8000-000000000004',
    'price_to_earnings', '9,8', 9.8, 'ratio', null, '2026-06-30', '2026-09-18T20:02:00Z',
-   'https://statusinvest.com.br/exemplo/TEST4', 'provisional', 'c0000000-0000-4000-8000-000000000001',
+   'https://dados.cvm.gov.br/exemplo/TEST4', 'provisional', 'c0000000-0000-4000-8000-000000000001',
    'seed-1', repeat('d', 64));
 -- TEST4 roe: nenhuma observação utilizável (missing)
 

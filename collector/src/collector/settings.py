@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import os
+import re
 from collections.abc import Mapping
 from enum import StrEnum
 from pathlib import Path
+from typing import Literal
 from urllib.parse import urlsplit
 
 import yaml
@@ -91,11 +93,15 @@ class SourceConfig(BaseModel):
     reviewed_at: str
     max_requests_per_minute: int
     enabled: bool
+    # Teto do corpo da resposta desta fonte, em bytes; sem valor, vale o padrão do cliente.
+    max_response_bytes: int | None = None
 
     @model_validator(mode="after")
     def _check(self) -> SourceConfig:
         if self.max_requests_per_minute <= 0:
             raise ValueError("max_requests_per_minute deve ser positivo")
+        if self.max_response_bytes is not None and self.max_response_bytes <= 0:
+            raise ValueError("max_response_bytes deve ser positivo")
         if not urlsplit(self.base_url).hostname:
             raise ValueError(f"base_url sem domínio: {self.base_url!r}")
         return self
@@ -124,11 +130,35 @@ class SourcesConfig(BaseModel):
         raise KeyError(source_id)
 
 
+class Company(BaseModel):
+    """Cadastro de uma ação na CVM (T13)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    cnpj: str
+    # 1000 para quem informa o número de ações em milhares no arquivo de composição do capital.
+    share_count_scale: Literal[1, 1000] = 1
+
+    @model_validator(mode="after")
+    def _check_cnpj(self) -> Company:
+        if not re.fullmatch(r"[0-9]{2}\.[0-9]{3}\.[0-9]{3}/[0-9]{4}-[0-9]{2}", self.cnpj):
+            raise ValueError(f"cnpj fora do formato 00.000.000/0000-00: {self.cnpj!r}")
+        return self
+
+
 class Universe(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     version: str
     stocks: list[str]
+    companies: dict[str, Company] = {}
+
+    @model_validator(mode="after")
+    def _check_companies(self) -> Universe:
+        extra = sorted(set(self.companies) - set(self.stocks))
+        if extra:
+            raise ValueError(f"companies com ticker fora de stocks: {extra}")
+        return self
 
 
 def _load_yaml(path: Path) -> object:

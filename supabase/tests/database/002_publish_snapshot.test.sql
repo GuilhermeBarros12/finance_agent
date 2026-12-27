@@ -106,7 +106,7 @@ select throws_ok(
 select throws_ok(
   $$insert into public.collection_runs (id, status) values ('c9000000-0000-4000-8000-000000000009', 'succeeded')$$,
   '42501', null, 'collector_ingest não cria execução já encerrada (RLS)');
-select ok((select count(*) from public.assets) = 2 and (select count(*) from public.data_sources) = 3,
+select ok((select count(*) from public.assets) = 2 and (select count(*) from public.data_sources) = 4,
   'collector_ingest lê assets e data_sources');
 select throws_ok(
   $$select public.prune_snapshots(1)$$, '42501', null,
@@ -135,15 +135,15 @@ values
   ('e1000000-0000-4000-8000-000000000001', 'c1000000-0000-4000-8000-0000000000a1', 'DEMO3', 'fundamentus',
    'price_to_book', '1,40', 1.40, 'ratio', null, '2026-11-14', '2026-11-14T10:01:00Z',
    'https://www.fundamentus.com.br/exemplo/DEMO3', 'provisional', 't09', repeat('a', 64)),
-  ('e1000000-0000-4000-8000-000000000002', 'c1000000-0000-4000-8000-0000000000a1', 'DEMO3', 'statusinvest',
+  ('e1000000-0000-4000-8000-000000000002', 'c1000000-0000-4000-8000-0000000000a1', 'DEMO3', 'cvm',
    'price_to_book', '1,41', 1.41, 'ratio', null, '2026-11-14', '2026-11-14T10:02:00Z',
-   'https://statusinvest.com.br/exemplo/DEMO3', 'provisional', 't09', repeat('b', 64)),
+   'https://dados.cvm.gov.br/exemplo/DEMO3', 'provisional', 't09', repeat('b', 64)),
   ('e1000000-0000-4000-8000-000000000003', 'c1000000-0000-4000-8000-0000000000a1', 'DEMO3', 'fundamentus',
    'dividend_yield', '8,50%', 8.50, 'percent', null, '2026-11-14', '2026-11-14T10:01:00Z',
    'https://www.fundamentus.com.br/exemplo/DEMO3', 'provisional', 't09', repeat('a', 64)),
-  ('e1000000-0000-4000-8000-000000000004', 'c1000000-0000-4000-8000-0000000000a1', 'DEMO3', 'statusinvest',
+  ('e1000000-0000-4000-8000-000000000004', 'c1000000-0000-4000-8000-0000000000a1', 'DEMO3', 'cvm',
    'dividend_yield', '9,10%', 9.10, 'percent', null, '2026-11-14', '2026-11-14T10:02:00Z',
-   'https://statusinvest.com.br/exemplo/DEMO3', 'provisional', 't09', repeat('b', 64)),
+   'https://dados.cvm.gov.br/exemplo/DEMO3', 'provisional', 't09', repeat('b', 64)),
   ('e1000000-0000-4000-8000-000000000005', 'c1000000-0000-4000-8000-0000000000a1', 'TEST4', 'brapi',
    'quote_price', '10,25', 10.25, 'BRL', 'BRL', '2026-11-14', '2026-11-14T10:01:00Z',
    'https://brapi.dev/exemplo/TEST4', 'provisional', 't09', repeat('c', 64));

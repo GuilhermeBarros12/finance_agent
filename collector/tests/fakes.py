@@ -1,6 +1,6 @@
 """Adaptadores e armazenamento falsos para os testes do pipeline (T15).
 
-`FakeIndicatorSource` simula uma fonte de indicadores (como Fundamentus ou StatusInvest)
+`FakeIndicatorSource` simula uma fonte de indicadores (como Fundamentus ou CVM)
 sem rede e sem parser de página. Tickers e valores são inventados.
 """
 
@@ -100,7 +100,7 @@ def comparable_methodologies(base: Methodologies) -> Methodologies:
         if name == "quote_price":
             continue
         metric["verdict"] = "comparable"
-        for source in ("fundamentus", "statusinvest"):
+        for source in ("fundamentus", "cvm"):
             metric["sources"][source] = {
                 "methodology_id": "fake_m",
                 "formula": "f",

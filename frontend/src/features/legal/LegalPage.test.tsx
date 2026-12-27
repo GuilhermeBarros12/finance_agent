@@ -72,7 +72,7 @@ test('as fontes têm link https, em nova aba, com rel noopener noreferrer', asyn
   await screen.findByRole('heading', { name: 'Aviso legal', level: 1 })
   const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('a[target="_blank"]'))
   const hosts = links.map((a) => new URL(a.href).hostname)
-  for (const host of ['www.fundamentus.com.br', 'statusinvest.com.br', 'brapi.dev']) expect(hosts).toContain(host)
+  for (const host of ['www.fundamentus.com.br', 'statusinvest.com.br', 'brapi.dev', 'dados.cvm.gov.br']) expect(hosts).toContain(host)
   for (const a of links) {
     expect(a.href.startsWith('https://')).toBe(true)
     expect(a.rel.split(/\s+/)).toEqual(expect.arrayContaining(['noopener', 'noreferrer']))

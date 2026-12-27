@@ -89,7 +89,7 @@ test('o catálogo de outro snapshot não é usado', () => {
   expect(within(screen.getByRole('banner')).getByRole('img', { name: 'Estado da atualização: Data-base desconhecida' })).toBeTruthy()
 })
 
-test('verified: valor do Fundamentus em destaque; o do StatusInvest só ao expandir', () => {
+test('verified: valor do Fundamentus em destaque; o do CVM só ao expandir', () => {
   render(<MetricTable payload={payloadOf(seedPayload())} />)
   const c = cell('DEMO3', 'price_to_book')
   expect(within(c).getByText('1,50')).toBeTruthy()
@@ -189,7 +189,7 @@ test('link de fonte: https em domínio conhecido abre em nova aba; outros esquem
   const raw = seedPayload()
   const ev = raw.evidence as { observations: { observation_id: string; source_url: string }[] }
   ev.observations.find((o) => o.observation_id === 'o1')!.source_url = 'javascript:alert(1)'
-  ev.observations.find((o) => o.observation_id === 'o2')!.source_url = 'http://statusinvest.com.br/x'
+  ev.observations.find((o) => o.observation_id === 'o2')!.source_url = 'http://dados.cvm.gov.br/x'
   ev.observations.find((o) => o.observation_id === 'o3')!.source_url = 'https://evil.example/fundamentus.com.br'
   render(<MetricTable payload={payloadOf(raw)} />)
   const pvp = cell('DEMO3', 'price_to_book')
@@ -197,8 +197,8 @@ test('link de fonte: https em domínio conhecido abre em nova aba; outros esquem
   expect(within(pvp).getByText('(link indisponível)')).toBeTruthy()
   const dy = cell('DEMO3', 'dividend_yield')
   const links = within(dy).getAllByRole('link')
-  expect(links).toHaveLength(1) // só o do StatusInvest (o4)
-  expect(links[0].getAttribute('href')).toBe('https://statusinvest.com.br/exemplo/DEMO3')
+  expect(links).toHaveLength(1) // só o do CVM (o4)
+  expect(links[0].getAttribute('href')).toBe('https://dados.cvm.gov.br/exemplo/DEMO3')
   expect(links[0].getAttribute('target')).toBe('_blank')
   expect(links[0].getAttribute('rel')).toBe('noopener noreferrer')
   expect(links[0].textContent).toContain('abre em nova aba')
@@ -337,7 +337,7 @@ test('legibilidade: valores curtos, tickers, selos e fontes não quebram; anywhe
   for (const el of screen.getAllByText(/^18\/09\/2026,$/)) nowrap(el, 'data da coleta')
   for (const el of screen.getAllByText(/^17:0[12]$/)) nowrap(el, 'hora da coleta')
   for (const el of screen.getAllByText('Fundamentus')) nowrap(el.closest('span.whitespace-nowrap') ?? el, 'fonte')
-  for (const el of screen.getAllByText('StatusInvest')) nowrap(el, 'fonte')
+  for (const el of screen.getAllByText('CVM')) nowrap(el, 'fonte')
   for (const badge of screen.getAllByRole('img')) nowrap(badge, badge.getAttribute('aria-label') ?? '')
   // Só os motivos (texto livre do servidor) podem quebrar em qualquer ponto.
   const anywhere = [...root.querySelectorAll('[class*="overflow-wrap:anywhere"]')]
@@ -369,7 +369,7 @@ test('single_source usa a observação selecionada; observação extra torna o c
 test('single_source com mais de uma observação é dado incompleto, não escolhe a primeira', () => {
   const raw = sevenStates()
   const ev = raw.evidence as { validations: { validation_id: string; observation_ids: string[] }[]; observations: unknown[] }
-  ev.observations.push(obs('o9', 'ONEA3', 'price_to_book', '5.55', 'statusinvest'))
+  ev.observations.push(obs('o9', 'ONEA3', 'price_to_book', '5.55', 'cvm'))
   ev.validations.find((x) => x.validation_id === 'v-single')!.observation_ids = ['o7', 'o9']
   render(<MetricTable payload={payloadOf(raw)} />)
   const c = screen.getByTestId('cell-v-single')

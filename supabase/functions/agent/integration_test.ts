@@ -196,7 +196,7 @@ Deno.test({
           );
           assertEquals(
             new Set(p.evidence.observations.map((o: Json) => o.source_id)),
-            new Set(["fundamentus", "statusinvest"]),
+            new Set(["fundamentus", "cvm"]),
           );
         },
       );

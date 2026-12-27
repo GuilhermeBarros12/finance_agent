@@ -16,9 +16,9 @@ values
   ('e7000000-0000-4000-8000-000000000001', 'c7000000-0000-4000-8000-000000000001', 'DEMO3', 'fundamentus',
    'price_to_book', '1,40', 1.40, 'ratio', null, '2026-11-14', '2026-11-14T10:01:00Z',
    'https://www.fundamentus.com.br/exemplo/DEMO3', 'provisional', 'p17', repeat('a', 64)),
-  ('e7000000-0000-4000-8000-000000000002', 'c7000000-0000-4000-8000-000000000001', 'DEMO3', 'statusinvest',
+  ('e7000000-0000-4000-8000-000000000002', 'c7000000-0000-4000-8000-000000000001', 'DEMO3', 'cvm',
    'price_to_book', '1,90', 1.90, 'ratio', null, '2026-11-14', '2026-11-14T10:02:00Z',
-   'https://statusinvest.com.br/exemplo/DEMO3', 'provisional', 'p17', repeat('b', 64)),
+   'https://dados.cvm.gov.br/exemplo/DEMO3', 'provisional', 'p17', repeat('b', 64)),
   ('e7000000-0000-4000-8000-000000000003', 'c7000000-0000-4000-8000-000000000001', 'TEST4', 'brapi',
    'quote_price', '10,25', 10.25, 'BRL', 'BRL', '2026-11-14', '2026-11-14T10:01:00Z',
    'https://brapi.dev/exemplo/TEST4', 'provisional', 'p17', repeat('c', 64));

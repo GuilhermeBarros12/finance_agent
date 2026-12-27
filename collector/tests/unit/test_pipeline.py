@@ -49,7 +49,7 @@ def _src(source_id, **kw):
 
 def test_stage_acontece_antes_de_publish():
     store = FakeStore()
-    report = _pipeline([_src("fundamentus"), _src("statusinvest")], store).run(RunOptions())
+    report = _pipeline([_src("fundamentus"), _src("cvm")], store).run(RunOptions())
     assert store.calls == ["batch_done_on", "stage", "publish"]
     assert report.published and report.snapshot_id
 
@@ -91,7 +91,7 @@ def test_dry_run_nao_toca_no_banco():
 
 def test_falha_de_um_ativo_vai_ao_manifesto_e_nao_vira_observacao():
     store = FakeStore()
-    sources = [_src("fundamentus", fail_assets=["DEMO5"]), _src("statusinvest")]
+    sources = [_src("fundamentus", fail_assets=["DEMO5"]), _src("cvm")]
     _pipeline(sources, store).run(RunOptions())
     assert store.manifest is not None
     assert store.manifest["failures"] == [
@@ -114,9 +114,7 @@ def test_falha_de_um_ativo_vai_ao_manifesto_e_nao_vira_observacao():
     ]
     by_key = {(v.asset_id, v.metric): v for v in staged.validations}
     # a fonte que sobrou vira single_source ou incomparable; nunca verified com uma só
-    assert by_key[("DEMO5", Metric.ROE)].observation_ids == [
-        f"{staged.run_id}:statusinvest:DEMO5:roe"
-    ]
+    assert by_key[("DEMO5", Metric.ROE)].observation_ids == [f"{staged.run_id}:cvm:DEMO5:roe"]
     assert by_key[("DEMO5", Metric.ROE)].status.value == "single_source"
 
 
@@ -124,7 +122,7 @@ def test_falha_total_sem_dados_vira_missing_com_motivo_e_nunca_zero():
     store = FakeStore()
     sources = [
         _src("fundamentus", fail_assets=["DEMO5"]),
-        _src("statusinvest", fail_assets=["DEMO5"]),
+        _src("cvm", fail_assets=["DEMO5"]),
     ]
     _pipeline(sources, store).run(RunOptions())
     staged = store.staged
@@ -142,14 +140,14 @@ def test_calibragem_publica_as_duas_fontes_como_incomparable():
     settings = settings.model_copy(
         update={"methodologies": comparable_methodologies(settings.methodologies)}
     )
-    report = _pipeline([_src("fundamentus"), _src("statusinvest")], store, settings=settings).run(
+    report = _pipeline([_src("fundamentus"), _src("cvm")], store, settings=settings).run(
         RunOptions()
     )
     staged = store.staged
     assert staged is not None
     # P-17: nada fica de fora; 4 ativos x 4 indicadores x 2 fontes chegam ao staging.
     assert report.observations_unpublished == 0
-    assert {o.source_id for o in staged.observations} == {"fundamentus", "statusinvest"}
+    assert {o.source_id for o in staged.observations} == {"fundamentus", "cvm"}
     assert len(staged.observations) == 32
     compared = [v for v in staged.validations if v.observation_ids]
     assert len(compared) == 16
@@ -169,7 +167,7 @@ def test_sem_calibragem_as_duas_observacoes_sao_publicadas():
     tol = load_tolerances().model_copy(
         update={"validation": ValidationOptions(calibration_mode=False)}
     )
-    sources = [_src("fundamentus"), _src("statusinvest", offset=Decimal(5))]
+    sources = [_src("fundamentus"), _src("cvm", offset=Decimal(5))]
     report = _pipeline(sources, store, settings=settings, tolerances=tol).run(RunOptions())
     assert report.observations_unpublished == 0
     assert report.statuses["divergent"] == 16 and len(store.staged.observations) == 32
@@ -177,7 +175,7 @@ def test_sem_calibragem_as_duas_observacoes_sao_publicadas():
 
 def test_ativo_fora_do_universo_e_descartado_como_falha():
     store = FakeStore()
-    sources = [_src("fundamentus", extra_assets=["ZZZZ9"]), _src("statusinvest")]
+    sources = [_src("fundamentus", extra_assets=["ZZZZ9"]), _src("cvm")]
     _pipeline(sources, store).run(RunOptions())
     assert store.staged is not None and store.manifest is not None
     assert all(o.asset_id != "ZZZZ9" for o in store.staged.observations)
@@ -215,7 +213,7 @@ def test_excecao_do_adaptador_vira_falha_sem_vazar_a_mensagem():
     log = JsonLogger(stream, secrets=[SECRET_URL])
     boom = RuntimeError(f"erro com {SECRET_URL}")
     store = FakeStore()
-    sources = [_src("fundamentus", boom=boom), _src("statusinvest")]
+    sources = [_src("fundamentus", boom=boom), _src("cvm")]
     _pipeline(sources, store, log=log).run(RunOptions())
     assert store.manifest is not None
     reasons = {f["reason"] for f in store.manifest["failures"] if f["source_id"] == "fundamentus"}

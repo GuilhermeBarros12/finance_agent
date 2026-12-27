@@ -1,7 +1,7 @@
 // Links de fonte: só https, sem credenciais nem porta, e só nos domínios das fontes da fatia
 // (config/sources.yaml e data_sources). Qualquer outra coisa é descartada, e a tela mostra
 // o nome da fonte sem link. O texto do servidor nunca vira HTML (sem innerHTML).
-const ALLOWED_DOMAINS = ['fundamentus.com.br', 'statusinvest.com.br', 'brapi.dev']
+const ALLOWED_DOMAINS = ['fundamentus.com.br', 'statusinvest.com.br', 'brapi.dev', 'dados.cvm.gov.br']
 
 export function safeSourceUrl(raw: unknown): string | null {
   if (typeof raw !== 'string' || raw.length === 0 || raw.length > 2048) return null
@@ -22,6 +22,7 @@ const SOURCE_NAME: Record<string, string> = {
   fundamentus: 'Fundamentus',
   statusinvest: 'StatusInvest',
   brapi: 'brapi',
+  cvm: 'CVM',
 }
 
 export const isKnownSource = (sourceId: string) => sourceId in SOURCE_NAME

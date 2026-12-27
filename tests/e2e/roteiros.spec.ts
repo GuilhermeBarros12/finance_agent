@@ -221,7 +221,7 @@ test.describe('roteiros', () => {
 
     // Fontes, com o estado de permissão registrado no front.
     const sources = page.getByRole('region', { name: /fontes/i })
-    for (const name of ['Fundamentus', 'StatusInvest', 'brapi']) {
+    for (const name of ['Fundamentus', 'StatusInvest', 'brapi', 'CVM']) {
       await expect(sources.getByText(name, { exact: false }).first()).toBeVisible()
     }
   })

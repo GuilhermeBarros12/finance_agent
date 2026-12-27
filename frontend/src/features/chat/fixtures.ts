@@ -19,7 +19,7 @@ export function obs(
   source = 'fundamentus',
   extra: Partial<EvidenceObservation> = {},
 ): EvidenceObservation {
-  const host = source === 'statusinvest' ? 'statusinvest.com.br' : 'www.fundamentus.com.br'
+  const host = source === 'cvm' ? 'dados.cvm.gov.br' : 'www.fundamentus.com.br'
   return {
     observation_id: id,
     asset_id: asset,
@@ -80,11 +80,11 @@ export function seedPayload(): Record<string, unknown> {
       ],
       observations: [
         obs('o1', 'DEMO3', 'price_to_book', '1.50'),
-        obs('o2', 'DEMO3', 'price_to_book', '1.51', 'statusinvest', { collected_at: '2026-09-18T20:02:00+00:00' }),
+        obs('o2', 'DEMO3', 'price_to_book', '1.51', 'cvm', { collected_at: '2026-09-18T20:02:00+00:00' }),
         obs('o3', 'DEMO3', 'dividend_yield', '8.50'),
-        obs('o4', 'DEMO3', 'dividend_yield', '9.10', 'statusinvest', { collected_at: '2026-09-18T20:02:00+00:00' }),
+        obs('o4', 'DEMO3', 'dividend_yield', '9.10', 'cvm', { collected_at: '2026-09-18T20:02:00+00:00' }),
         obs('o5', 'TEST4', 'price_to_earnings', '12.0'),
-        obs('o6', 'TEST4', 'price_to_earnings', '9.8', 'statusinvest', { reference_at: '2026-06-30' }),
+        obs('o6', 'TEST4', 'price_to_earnings', '9.8', 'cvm', { reference_at: '2026-06-30' }),
       ],
     },
     warnings: [{ code: 'PARTIAL_COVERAGE', message: 'texto do servidor que não deve aparecer' }],

@@ -158,14 +158,14 @@ class _InspectingStore(PostgresStore):
 
 def test_staging_e_confirmado_antes_da_rpc(db):
     store = _InspectingStore(db.collector_url, db.admin, sleep=lambda _s: None)
-    sources = [("fundamentus", {}), ("statusinvest", {})]
+    sources = [("fundamentus", {}), ("cvm", {})]
     _pipeline(db, sources, store=store).run(RunOptions())
     assert store.seen["runs"] == 1
     assert store.seen["observations"] == 32 and store.seen["validations"] == 20
 
 
 def test_falha_de_um_ativo_aparece_no_manifesto_e_nao_e_preenchida(db):
-    sources = [("fundamentus", {"fail_assets": ["DEMO5"]}), ("statusinvest", {})]
+    sources = [("fundamentus", {"fail_assets": ["DEMO5"]}), ("cvm", {})]
     report = _pipeline(db, sources).run(RunOptions())
     snap = db.active()
     assert str(snap) == report.snapshot_id
@@ -195,13 +195,13 @@ def test_falha_de_um_ativo_aparece_no_manifesto_e_nao_e_preenchida(db):
 
 
 def test_falha_total_de_uma_fonte_publica_com_a_outra_e_registra_as_falhas(db):
-    sources = [("fundamentus", {}), ("statusinvest", {"fail_all": True})]
+    sources = [("fundamentus", {}), ("cvm", {"fail_all": True})]
     _pipeline(db, sources).run(RunOptions())
     snap = db.active()
     failures = db.one("select failures from public.snapshots where id = %s", snap)
     assert sorted(f["asset_id"] for f in failures) == sorted(UNIVERSE)
-    assert {f["source_id"] for f in failures} == {"statusinvest"}
-    # sem a statusinvest cada indicador fica só com a fundamentus; cotação não tem fonte aqui
+    assert {f["source_id"] for f in failures} == {"cvm"}
+    # sem a cvm cada indicador fica só com a fundamentus; cotação não tem fonte aqui
     statuses = db.rows(
         "select distinct status from public.field_validations where snapshot_id = %s order by 1",
         snap,
@@ -210,8 +210,8 @@ def test_falha_total_de_uma_fonte_publica_com_a_outra_e_registra_as_falhas(db):
 
 
 def test_integridade_barra_e_o_snapshot_anterior_continua_ativo(db):
-    # fundamentus cobre só 1 de 4 ativos e a statusinvest falha por inteiro
-    sources = [("fundamentus", {"only_assets": ["DEMO3"]}), ("statusinvest", {"fail_all": True})]
+    # fundamentus cobre só 1 de 4 ativos e a cvm falha por inteiro
+    sources = [("fundamentus", {"only_assets": ["DEMO3"]}), ("cvm", {"fail_all": True})]
     before_obs = db.one("select count(*) from public.observations")
     with pytest.raises(PublishRejected, match="cobertura insuficiente"):
         _pipeline(db, sources).run(RunOptions())
@@ -220,12 +220,12 @@ def test_integridade_barra_e_o_snapshot_anterior_continua_ativo(db):
     assert db.one("select count(*) from public.observations") == before_obs
     # a execução fica `running` (só a RPC encerra) e não conta como lote concluído do dia
     assert db.one("select count(*) from public.collection_runs where status = 'running'") == 1
-    again = _pipeline(db, [("fundamentus", {}), ("statusinvest", {})]).run(RunOptions())
+    again = _pipeline(db, [("fundamentus", {}), ("cvm", {})]).run(RunOptions())
     assert again.published and str(db.active()) == again.snapshot_id
 
 
 def test_lote_do_dia_via_pipeline_recusa_e_force_publica(db):
-    sources = [("fundamentus", {}), ("statusinvest", {})]
+    sources = [("fundamentus", {}), ("cvm", {})]
     _pipeline(db, sources).run(RunOptions())
     with pytest.raises(AlreadyRanToday):
         _pipeline(db, sources).run(RunOptions())
@@ -233,7 +233,7 @@ def test_lote_do_dia_via_pipeline_recusa_e_force_publica(db):
 
 
 def test_calibragem_publica_as_duas_fontes_e_a_comparacao_no_banco(db):
-    sources = [("fundamentus", {}), ("statusinvest", {})]
+    sources = [("fundamentus", {}), ("cvm", {})]
     report = _pipeline(db, sources, settings=_comparable_settings()).run(RunOptions())
     snap = db.active()
     # P-17: as duas fontes chegam ao banco; a comparação vai em colunas próprias.
@@ -241,7 +241,7 @@ def test_calibragem_publica_as_duas_fontes_e_a_comparacao_no_banco(db):
     assert (
         db.one(
             "select count(*) from public.observations o join public.data_sources s on s.id = o.source_id "
-            "where o.snapshot_id = %s and s.code = 'statusinvest'",
+            "where o.snapshot_id = %s and s.code = 'cvm'",
             snap,
         )
         == 16
@@ -270,7 +270,7 @@ def test_sem_calibragem_verified_e_divergent_chegam_ao_banco(db):
     tol = load_tolerances().model_copy(
         update={"validation": ValidationOptions(calibration_mode=False)}
     )
-    sources = [("fundamentus", {}), ("statusinvest", {"offset": Decimal("0.01")})]
+    sources = [("fundamentus", {}), ("cvm", {"offset": Decimal("0.01")})]
     _pipeline(db, sources, settings=_comparable_settings(), tolerances=tol).run(RunOptions())
     snap = db.active()
     counts = dict(
@@ -282,7 +282,7 @@ def test_sem_calibragem_verified_e_divergent_chegam_ao_banco(db):
     # pb, pl e roe ficam dentro da tolerância; o dividend_yield (atol 0,20, offset 0,01) também
     assert counts == {"verified": 16, "missing": 4}
     assert db.one("select count(*) from public.observations where snapshot_id = %s", snap) == 32
-    sources = [("fundamentus", {}), ("statusinvest", {"offset": Decimal(5)})]
+    sources = [("fundamentus", {}), ("cvm", {"offset": Decimal(5)})]
     _pipeline(db, sources, settings=_comparable_settings(), tolerances=tol).run(
         RunOptions(force=True)
     )
@@ -299,7 +299,7 @@ def test_excecao_com_string_de_conexao_nao_vaza_nos_logs(db):
     stream = io.StringIO()
     log = JsonLogger(stream, secrets=[db.collector_url])
     boom = RuntimeError(f"falhou em {db.collector_url}")
-    sources = [("fundamentus", {"boom": boom}), ("statusinvest", {})]
+    sources = [("fundamentus", {"boom": boom}), ("cvm", {})]
     _pipeline(db, sources, log=log).run(RunOptions())
     password = db.collector_url.split(":")[2].split("@")[0]
     assert password not in stream.getvalue()
