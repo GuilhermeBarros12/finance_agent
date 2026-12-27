@@ -82,7 +82,8 @@ def test_cli_fixtures_publica_snapshot_e_move_o_ponteiro_ativo(db):
     assert db.one("select run_id from public.snapshots where id = %s", active).hex == (
         report["run_id"].replace("-", "")
     )
-    assert db.one("select count(*) from public.observations where snapshot_id = %s", active) == 18
+    # 2 ativos x (4 da fundamentus + 3 da cvm, que não tem DY + 1 cotação) = 16
+    assert db.one("select count(*) from public.observations where snapshot_id = %s", active) == 16
     assert (
         db.one("select count(*) from public.field_validations where snapshot_id = %s", active) == 10
     )
