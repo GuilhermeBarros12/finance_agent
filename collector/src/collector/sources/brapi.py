@@ -3,9 +3,10 @@
 Uma requisição por ativo (limite do plano gratuito). O token vai no cabeçalho
 `Authorization` e nunca em URL, log, mensagem de erro ou `Observation`.
 
-ATENÇÃO: o caminho e os nomes dos campos abaixo seguem o README 6.2 e a fixture
-sintética. A documentação oficial não pôde ser baixada no ambiente de execução (T11.md).
-Todos estão concentrados nas constantes deste bloco, para troca fácil.
+Contrato conferido em 2026-12-27 contra a resposta real de
+`GET /api/v2/stocks/quote?symbols=PETR4` (pendência P-16): cada item de `results` traz
+`symbol` no topo e os campos de mercado dentro do objeto `data`. Todos os nomes estão
+concentrados nas constantes deste bloco, para troca fácil.
 """
 
 from __future__ import annotations
@@ -24,11 +25,12 @@ from collector.http import FetchError, HttpClient
 from collector.settings import SourceConfig
 from collector.sources.base import CollectResult, RawRecord, SourceAdapter, utc_now
 
-# --- Contrato da API (confirmar com a documentação oficial) ---------------------------
+# --- Contrato da API (conferido em 2026-12-27, P-16) ----------------------------------
 QUOTE_PATH = "/api/v2/stocks/quote"
 SYMBOLS_PARAM = "symbols"
 RESULTS_KEY = "results"
 SYMBOL_FIELD = "symbol"
+DATA_KEY = "data"
 PRICE_FIELD = "regularMarketPrice"
 TIME_FIELD = "regularMarketTime"
 CURRENCY_FIELD = "currency"
@@ -220,11 +222,14 @@ class BrapiAdapter(SourceAdapter):
         symbol = item.get(SYMBOL_FIELD)
         if not isinstance(symbol, str) or symbol.upper() != raw.asset_id.upper():
             raise BrapiParseError(f"{SYMBOL_FIELD} diferente do ativo pedido")
-        currency = item.get(CURRENCY_FIELD)
+        market = item.get(DATA_KEY)
+        if not isinstance(market, dict):
+            raise BrapiParseError(f"{DATA_KEY} ausente ou não é objeto")
+        currency = market.get(CURRENCY_FIELD)
         if currency is not None and currency != "BRL":
             raise BrapiParseError(f"{CURRENCY_FIELD} diferente de BRL")
-        price, literal = _parse_price(item.get(PRICE_FIELD))
-        reference_at = _parse_reference(item.get(TIME_FIELD))
+        price, literal = _parse_price(market.get(PRICE_FIELD))
+        reference_at = _parse_reference(market.get(TIME_FIELD))
         if reference_at > raw.fetched_at + _MAX_FUTURE_SKEW:
             raise BrapiParseError(f"{TIME_FIELD} no futuro")
         return [

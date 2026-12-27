@@ -132,8 +132,8 @@ Regras de interface (ADR 0002, E8 a E10, E18). Valem para as tarefas T21a a T21f
 | T09 | RPC de publicação e papel dedicado | sim | T08 |
 | T10 | Base do coletor e normalização | sim | T06 |
 | T11 | Adaptador brapi | sim | T10 |
-| T12 | Adaptador Fundamentus | bloqueada (P-01) | T07, T10 |
-| T13 | Adaptador StatusInvest | bloqueada (P-01) | T07, T10 |
+| T12 | Adaptador Fundamentus | sim | T07, T10 |
+| T13 | Adaptador de dados abertos da CVM | sim | T07, T10, T11 |
 | T14 | Validação por campo | sim | T07, T10 |
 | T15 | Pipeline, CLI e publicação | sim | T09, T11, T14 |
 | T16 | Workflow diário e alerta de idade | não (HUMANO) | T15, T22a |
@@ -340,27 +340,41 @@ Ordem sugerida para a execução autônoma: T02, T03, T05, T06, T07, T08, T10, T
 ### T12 — Adaptador Fundamentus
 
 - **Quem:** agente. **Depende de:** T07, T10.
-- **Bloqueada** até existir `docs/source-methodologies/estrutura-paginas.md` (pendência P-01). Sem esse documento, não comece: a estrutura da tabela seria inventada.
-- **Referências:** README 6.1; `fundamentus-stocks` (seção 25); `docs/source-methodologies/estrutura-paginas.md`.
+- **Liberada** em 2026-12-27: a estrutura da tabela está em `docs/source-methodologies/estrutura-paginas.md`, seção 1, e o site responde ao GitHub Actions (ADR 0003).
+- **Referências:** README 6.1; `docs/source-methodologies/estrutura-paginas.md`; `docs/adr/0003-segunda-fonte-cvm.md`.
 - **Passos:**
   1. Confira em `config/sources.yaml` que a fonte está `enabled: true`. Se não estiver, pare.
   2. A tabela de resultados traz todas as ações numa página. Baixe **uma vez por lote** e filtre os tickers do universo (README 14.4, item 5).
-  3. Localize as colunas pelo **texto do cabeçalho**, não pela posição. Se um cabeçalho esperado não existir, lance um erro de parser; não devolva lista vazia.
-  4. Extraia P/VP, P/L, DY e ROE. Preencha `methodology_id` com o valor de `config/methodologies.yaml` e `raw_value` com o texto original.
-  4b. Registre o adaptador na lista de fontes do pipeline (T15).
-  5. Se a fonte não informar data-base do indicador, `reference_at` fica nulo. Não use a data da coleta no lugar.
-  6. Fixture sintética: um HTML escrito à mão com a mesma estrutura de tabela e tickers inventados.
-- **Pronto quando:** testes cobrem: extração correta; cabeçalho ausente gera erro; ticker do universo ausente na tabela gera falha registrada para aquele ativo, sem derrubar os outros; página de erro com HTTP 200 é detectada.
+  3. Localize a tabela pelo `id="resultado"` e as colunas pelo **texto do cabeçalho**, não pela posição. Se um cabeçalho esperado (`Papel`, `P/L`, `P/VP`, `Div.Yield`, `ROE`) não existir, lance um erro de parser; não devolva lista vazia.
+  4. Extraia P/VP, P/L, DY e ROE. Preencha `methodology_id` com o valor de `config/methodologies.yaml` e `raw_value` com o texto original da célula.
+  5. Aplique a **regra de valores zerados e ausentes** da seção 1 do documento de estrutura: `0,00` em P/L, P/VP e ROE vira `missing` com motivo `zero_marcador_fundamentus`; `0,00%` em DY é valor válido; `-` é sempre `missing`; linha com `Cotação` `0,00` é tratada como papel sem negociação.
+  6. Percentuais com milhar (`6.354,07%`) e valores negativos devem ser lidos corretamente pela normalização da T10.
+  7. A fonte não informa data-base: `reference_at` fica nulo. Não use a data da coleta no lugar.
+  8. Registre o adaptador na lista de fontes do pipeline (T15).
+  9. Fixture sintética: um HTML escrito à mão com a mesma estrutura (`id`, `<th>` com `<a>`, `ckass="res_papel"`, linhas `par`), com tickers inventados e pelo menos: um valor negativo, um `0,00` em P/L, um DY `0,00%`, um `-`, um percentual com milhar e uma célula com espaços e quebras de linha.
+- **Pronto quando:** testes cobrem: extração correta dos quatro indicadores; cabeçalho ausente gera erro; ticker do universo ausente na tabela gera falha registrada para aquele ativo, sem derrubar os outros; página de erro com HTTP 200 é detectada; cada linha da regra de zerados e ausentes tem um teste.
 
-### T13 — Adaptador StatusInvest
+### T13 — Adaptador de dados abertos da CVM
 
-- **Quem:** agente. **Depende de:** T07, T10.
-- **Bloqueada** até existir `docs/source-methodologies/estrutura-paginas.md` (pendência P-01).
-- **Passos:** os mesmos princípios da T12, com estas diferenças:
-  1. A fonte tende a exigir uma página por ativo. Use o intervalo entre requisições definido em `config/sources.yaml`.
-  2. Registre em `source_url` a página do ativo (por exemplo `https://statusinvest.com.br/acoes/petr4`).
-  3. Se a página responder `403` ou CAPTCHA, registre a falha e **suspenda a fonte no lote**. Não tente de novo com outro cabeçalho.
-- **Pronto quando:** testes equivalentes aos da T12 passam, mais um teste em que `403` marca a fonte como suspensa.
+> Substitui o antigo "Adaptador StatusInvest" (ADR 0003). O StatusInvest bloqueia o coletor.
+
+- **Quem:** agente. **Depende de:** T07, T10, T11.
+- **Liberada** em 2026-12-27: a estrutura dos arquivos e as fórmulas foram confirmadas com os dados reais (`docs/source-methodologies/estrutura-paginas.md`, seção 4).
+- **Referências:** `docs/adr/0003-segunda-fonte-cvm.md`; `docs/source-methodologies/estrutura-paginas.md`, seção 4; README 7.1 (números derivados informam entradas e fórmula).
+- **Objetivo:** produzir observações de `price_to_earnings`, `price_to_book` e `roe` calculadas pelo próprio sistema, com `source_id: cvm`. **DY fica fora** desta tarefa.
+- **Passos:**
+  1. Acrescente a fonte `cvm` em `config/sources.yaml` (`base_url: https://dados.cvm.gov.br`, `permission_status: permitida`, `max_requests_per_minute: 6`, `enabled: true`).
+  2. Mapeie cada ticker do universo para o CNPJ da companhia numa tabela revisável em configuração (por exemplo, um campo `cnpj` em `config/universe.yaml`), conferida contra `fca_cia_aberta_valor_mobiliario`. Inclua um campo opcional `share_count_scale` (padrão `1`; `1000` para quem informa ações em milhares, como ITUB4).
+  3. Baixe os ZIPs necessários **uma vez por lote**: o DFP do último ano fechado e o ITR do ano corrente (e o ITR do ano anterior, se o ano corrente ainda não tiver ITR). Leia os CSV de dentro do ZIP em memória, com ISO-8859-1. Respeite o limite de tamanho de resposta do cliente HTTP (a T05 limita o corpo; o ZIP do ITR tem cerca de 30 MB, então o limite precisa ser configurável por fonte, sem desligar a proteção).
+  4. Para cada companhia, siga a seção 4 do documento de estrutura **ao pé da letra**: demonstrações individuais, contas localizadas pela descrição, maior `VERSAO`, acumulado do ano no ITR, escala `MIL`.
+  5. Calcule com `decimal.Decimal`: lucro dos últimos 12 meses, LPA e VPA com o **total** de ações (`QT_ACAO_TOTAL_CAP_INTEGR` × `share_count_scale`), P/L e P/VP com a cotação da brapi do mesmo lote, ROE em percentual.
+  6. **Verificação de sanidade do número de ações:** se a brapi trouxer `marketCap`, compare `marketCap / cotação` com o total de ações. Se a razão sair de 0,5 a 2, não calcule P/L e P/VP daquela companhia: produza `missing` com motivo `numero_de_acoes_inconsistente`. Isso pega a escala errada sem adivinhar.
+  7. `reference_at` é o `DT_REFER` do último ITR (ou DFP) usado, às 00:00 de Brasília. `raw_value` guarda as entradas e a fórmula (por exemplo, `lucro_12m=140421000000; acoes=12888732761; cotacao=41.04; formula=cotacao/(lucro_12m/acoes)`), para que o número seja reproduzível (README 7.1).
+  8. Sem cotação da brapi, sem balanço, sem conta encontrada, ou com patrimônio líquido negativo ou zero: `missing` com o motivo; nunca zero. Conta encontrada mais de uma vez para a mesma descrição: erro de parser para aquela companhia.
+  9. Em `config/methodologies.yaml`, troque a fonte `statusinvest` por `cvm` nos três indicadores, com a fórmula preenchida e `window: ttm`. O veredito pode passar a `comparable` para P/L, P/VP e ROE, porque a seção 4 mostra a mesma metodologia nas duas fontes; registre a evidência. DY fica só com `fundamentus`.
+  10. Atualize os testes e fixtures que usam `statusinvest` como segunda fonte para usar `cvm`, sem perder cobertura.
+  11. Fixture sintética: um ZIP montado no teste a partir de CSVs escritos à mão, no formato da seção 4, com uma companhia fictícia (`DEMO3`), um DFP, um ITR com duas versões do mesmo período, contas com códigos diferentes dos da PETR4 e ações em milhares para uma segunda companhia.
+- **Pronto quando:** testes cobrem: lucro de 12 meses a partir de DFP e ITR; maior versão escolhida; conta localizada pela descrição com código diferente; P/L e P/VP por classe com a mesma companhia; ROE; escala `MIL`; `share_count_scale`; a verificação de sanidade do passo 6; cada caso de `missing` do passo 8; `raw_value` com entradas e fórmula; nenhum `float` no caminho.
 
 ### T14 — Validação por campo
 

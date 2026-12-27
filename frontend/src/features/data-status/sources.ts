@@ -30,10 +30,10 @@ export const SOURCES: readonly SourceInfo[] = [
     name: 'StatusInvest',
     baseUrl: 'https://statusinvest.com.br',
     permission: 'indefinida',
-    reviewedAt: '2026-11-14',
-    enabled: true,
+    reviewedAt: '2026-12-27',
+    enabled: false,
     provides: 'indicadores de ações',
-    note: 'A permissão de coleta automatizada não foi comprovada. O site declara que não se responsabiliza por aplicações feitas com os seus dados. O autor habilitou a fonte por conta e risco próprios.',
+    note: 'Desativada em 2026-12-27: o site bloqueia o coletor com um desafio anti-robô, e o projeto não contorna bloqueios. Os dados abertos da CVM a substituem como segunda fonte.',
   },
   {
     id: 'brapi',
