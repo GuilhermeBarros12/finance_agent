@@ -55,15 +55,18 @@ test.describe('roteiros', () => {
     expect((await response.json()).status).toBe('completed')
     await waitForTable(page)
 
-    // Os quatro estados do seed, cada um no seu campo, com texto (não só cor).
+    // Os estados do seed, cada um no seu campo, com texto (não só cor).
     const verified = page.getByTestId('cell-DEMO3-price_to_book')
     await expect(verified).toContainText('Conferido')
     await expect(verified).toContainText('1,50')
-    const divergent = page.getByTestId('cell-DEMO3-dividend_yield')
+    const divergent = page.getByTestId('cell-DEMO3-roe')
     await expect(divergent).toContainText('Divergente')
     await expect(divergent).toContainText('8,50%')
     await expect(divergent).toContainText('9,10%')
     await expect(divergent).toContainText('As fontes divergem. Nenhum valor foi escolhido.')
+    const single = page.getByTestId('cell-DEMO3-dividend_yield')
+    await expect(single).toContainText('Fonte única')
+    await expect(single).toContainText('6,40%')
     const incomparable = page.getByTestId('cell-TEST4-price_to_earnings')
     await expect(incomparable).toContainText('Não comparável')
     await expect(incomparable).toContainText('Datas-base diferentes entre as fontes')
@@ -107,9 +110,9 @@ test.describe('roteiros', () => {
 
     const cell = page.getByTestId('cell-DEMO3-dividend_yield')
     await expect(cell).toBeVisible()
-    await expect(cell).toContainText('Divergente')
-    await expect(cell).toContainText('8,50%')
-    await expect(cell).toContainText('9,10%')
+    await expect(cell).toContainText('Fonte única')
+    await expect(cell).toContainText('6,40%')
+    await expect(cell).toContainText('Não verificado entre fontes')
     // Só o indicador classificado: nada de TEST4.
     await expect(page.getByTestId('cell-TEST4-roe')).toHaveCount(0)
 
@@ -212,16 +215,16 @@ test.describe('roteiros', () => {
     // O estado de atualização é calculado pelo servidor; aceita qualquer um dos quatro.
     await expect(lote.getByText(/^(Atualizado|Desatualizado|Vencido|Data-base desconhecida)$/)).toBeVisible()
 
-    // Contagem por estado de validação: um campo em cada um dos quatro estados do seed.
+    // Contagem por estado de validação: um campo em cada um dos cinco estados do seed.
     const counts = page.getByRole('region', { name: 'Campos por estado de validação' })
-    for (const label of ['Conferido', 'Divergente', 'Não comparável', 'Sem dado']) {
+    for (const label of ['Conferido', 'Divergente', 'Fonte única', 'Não comparável', 'Sem dado']) {
       await expect(counts.getByRole('listitem').filter({ hasText: label })).toContainText('1 campo')
     }
     await expect(page.getByRole('region', { name: 'Falhas de coleta' })).toBeVisible()
 
     // Fontes, com o estado de permissão registrado no front.
     const sources = page.getByRole('region', { name: /fontes/i })
-    for (const name of ['Fundamentus', 'StatusInvest', 'brapi']) {
+    for (const name of ['Fundamentus', 'StatusInvest', 'brapi', 'CVM']) {
       await expect(sources.getByText(name, { exact: false }).first()).toBeVisible()
     }
   })

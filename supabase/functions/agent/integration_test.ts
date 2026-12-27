@@ -107,7 +107,7 @@ Deno.test({
       const convBia = await newConversation(bia);
       const selection = {
         asset_ids: ["DEMO3"],
-        metrics: ["price_to_book", "dividend_yield"],
+        metrics: ["price_to_book", "roe"],
       };
       const bodyOf = (over: Record<string, unknown> = {}) => ({
         request_id: crypto.randomUUID(),
@@ -170,19 +170,19 @@ Deno.test({
 
           // Divergência do seed: nenhum lado escolhido, as duas fontes na evidência,
           // valores como texto com a escala original.
-          const dy = p.evidence.validations.find((v: Json) =>
-            v.metric === "dividend_yield"
+          const roe = p.evidence.validations.find((v: Json) =>
+            v.metric === "roe"
           );
-          assertEquals(dy.status, "divergent");
-          assertEquals(dy.selected_observation_id, null);
-          assertEquals(dy.observation_ids.length, 2);
+          assertEquals(roe.status, "divergent");
+          assertEquals(roe.selected_observation_id, null);
+          assertEquals(roe.observation_ids.length, 2);
           assertEquals(
             p.evidence.observations
-              .filter((o: Json) => o.metric === "dividend_yield")
+              .filter((o: Json) => o.metric === "roe")
               .map((o: Json) => o.value_decimal).sort(),
             ["8.50", "9.10"],
           );
-          assertEquals(dy.comparison.delta_abs, "0.60");
+          assertEquals(roe.comparison.delta_abs, "0.60");
           const pb = p.evidence.validations.find((v: Json) =>
             v.metric === "price_to_book"
           );
@@ -196,7 +196,7 @@ Deno.test({
           );
           assertEquals(
             new Set(p.evidence.observations.map((o: Json) => o.source_id)),
-            new Set(["fundamentus", "statusinvest"]),
+            new Set(["fundamentus", "cvm"]),
           );
         },
       );

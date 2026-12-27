@@ -316,13 +316,13 @@ Deno.test("mesmo request_id com corpo diferente: 409 REQUEST_CONFLICT", async ()
     validBody({
       selection: {
         asset_ids: ["TEST4"],
-        metrics: ["price_to_book", "dividend_yield"],
+        metrics: ["price_to_book", "roe"],
       },
     }),
     validBody({
       selection: {
         asset_ids: ["DEMO3"],
-        metrics: ["dividend_yield", "price_to_book"],
+        metrics: ["roe", "price_to_book"],
       },
     }),
   ];
@@ -488,14 +488,12 @@ Deno.test("divergent: selected_observation_id nulo e as duas observações na ev
   const { res, body } = await call(
     w,
     agentRequest(validBody({
-      selection: { asset_ids: ["DEMO3"], metrics: ["dividend_yield"] },
+      selection: { asset_ids: ["DEMO3"], metrics: ["roe"] },
     })),
   );
   assertEquals(res.status, 200);
   const p = body.payload;
-  const v = p.evidence.validations.find((x: Json) =>
-    x.metric === "dividend_yield"
-  );
+  const v = p.evidence.validations.find((x: Json) => x.metric === "roe");
   assertEquals(v.status, "divergent");
   assertEquals(v.selected_observation_id, null);
   assertEquals(v.observation_ids.length, 2);
@@ -513,7 +511,7 @@ Deno.test("divergent: selected_observation_id nulo e as duas observações na ev
   assertEquals(p.sections, [
     {
       kind: "metric_table",
-      metric: "dividend_yield",
+      metric: "roe",
       validation_ids: [v.validation_id],
     },
   ]);
@@ -542,7 +540,10 @@ Deno.test("verified, single_source, incomparable e missing aparecem nas seções
   const tables = p.sections.filter((s: Json) => s.kind === "metric_table");
   assertEquals(tables.map((t: Json) => t.metric), ["price_to_book", "roe"]);
   assertEquals(tables[0].validation_ids.map(statusOf), ["verified"]);
-  assertEquals(tables[1].validation_ids.map(statusOf), ["single_source"]);
+  assertEquals(tables[1].validation_ids.map(statusOf).sort(), [
+    "divergent",
+    "single_source",
+  ]);
 
   const limitation = p.sections.filter((s: Json) => s.kind === "limitation");
   assertEquals(limitation.length, 1);
@@ -579,7 +580,6 @@ Deno.test("verified, single_source, incomparable e missing aparecem nas seções
     [
       // Combinações que o lote nem tem: avisadas, nunca preenchidas com valor de outro ativo.
       "DEMO3:price_to_earnings:not_in_snapshot",
-      "DEMO3:roe:not_in_snapshot",
       "ONEA3:price_to_book:not_in_snapshot",
       "ONEA3:price_to_earnings:not_in_snapshot",
       "TEST4:price_to_book:not_in_snapshot",
@@ -594,9 +594,9 @@ Deno.test("um campo não herda a validação de outro", async () => {
   const { body } = await call(w, agentRequest(validBody()));
   const vs = body.payload.evidence.validations;
   const pb = vs.find((v: Json) => v.metric === "price_to_book");
-  const dy = vs.find((v: Json) => v.metric === "dividend_yield");
+  const roe = vs.find((v: Json) => v.metric === "roe");
   assertEquals(pb.status, "verified");
-  assertEquals(dy.status, "divergent");
+  assertEquals(roe.status, "divergent");
   // Cada validação só lista observações do próprio campo.
   const obs = new Map(
     body.payload.evidence.observations.map((o: Json) => [o.observation_id, o]),
@@ -665,11 +665,11 @@ Deno.test("valores financeiros ficam como string, com a escala original", async 
   for (const o of body.payload.evidence.observations) {
     assertEquals(typeof o.value_decimal, "string");
   }
-  const dy = body.payload.evidence.validations.find((v: Json) =>
-    v.metric === "dividend_yield"
+  const roe = body.payload.evidence.validations.find((v: Json) =>
+    v.metric === "roe"
   );
-  assertEquals(dy.comparison.delta_abs, "0.60");
-  assertEquals(typeof dy.comparison.limit, "string");
+  assertEquals(roe.comparison.delta_abs, "0.60");
+  assertEquals(typeof roe.comparison.limit, "string");
   const values = body.payload.evidence.observations.map((o: Json) =>
     o.value_decimal
   );

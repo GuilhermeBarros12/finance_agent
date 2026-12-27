@@ -44,7 +44,7 @@ STALE_AFTER_BUSINESS_DAYS = 1
 EXPIRED_AFTER_BUSINESS_DAYS = 5
 
 # Prioridade de exibição (D19): o Fundamentus vem primeiro. Convenção de interface.
-DISPLAY_PRIORITY = ("fundamentus", "statusinvest", "brapi")
+DISPLAY_PRIORITY = ("fundamentus", "cvm", "brapi")
 
 
 @dataclass(frozen=True)

@@ -15,7 +15,7 @@ Deno.test("hash: ordem das chaves e message ausente/nula não mudam o hash", asy
   const a = parseAgentRequest(validBody());
   const b = parseAgentRequest({
     selection: {
-      metrics: ["price_to_book", "dividend_yield"],
+      metrics: ["price_to_book", "roe"],
       asset_ids: ["DEMO3"],
     },
     message: null,

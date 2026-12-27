@@ -173,7 +173,7 @@ curl -X POST "$SUPABASE_URL/functions/v1/agent" \
   --data '{ "request_id": "7f51ed30-9fd4-48fd-9a19-060f8197cda2", "conversation_id": "c1000000-0000-4000-8000-000000000001", "message": "dividend yield de DEMO3" }'
 ```
 
-Com o seed local, o resultado traz `dividend_yield` de `DEMO3` como `divergent`, com os valores `"8.50"` (fundamentus) e `"9.10"` (statusinvest) e `selected_observation_id: null`.
+Com o seed local, o resultado traz `dividend_yield` de `DEMO3` como `single_source`, com o valor `"6.40"` (fundamentus). A divergência do seed está em `roe` de `DEMO3`: `"8.50"` (fundamentus) e `"9.10"` (cvm), com `selected_observation_id: null`.
 
 ## GET /catalog (T18b)
 
@@ -205,7 +205,7 @@ Igual ao `POST /agent`: `Authorization: Bearer <access_token do usuário>`, veri
     "assets_total": 2,
     "assets_updated": 2,
     "failures": [],
-    "status_counts": { "verified": 1, "divergent": 1, "single_source": 0, "incomparable": 1, "missing": 1, "not_applicable": 0, "invalid": 0 }
+    "status_counts": { "verified": 1, "divergent": 1, "single_source": 1, "incomparable": 1, "missing": 1, "not_applicable": 0, "invalid": 0 }
   }
 }
 ```

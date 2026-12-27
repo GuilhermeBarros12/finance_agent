@@ -45,6 +45,16 @@ export const SOURCES: readonly SourceInfo[] = [
     provides: 'cotações',
     note: 'O autor considera o uso coberto pela licença da API nos termos de uso da brapi: acesso com token, dentro do plano gratuito.',
   },
+  {
+    id: 'cvm',
+    name: 'CVM (dados abertos)',
+    baseUrl: 'https://dados.cvm.gov.br',
+    permission: 'permitida',
+    reviewedAt: '2026-12-27',
+    enabled: true,
+    provides: 'balanços oficiais para calcular P/L, P/VP e ROE',
+    note: 'Dados abertos publicados pelo governo. P/L, P/VP e ROE desta fonte são calculados por este sistema, a partir dos balanços e da cotação da brapi.',
+  },
 ]
 
 export const PERMISSION_LABEL: Record<PermissionStatus, string> = {

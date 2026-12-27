@@ -3,6 +3,7 @@ import { safeSourceUrl } from './safeLink'
 
 test('aceita só https em domínios das fontes', () => {
   expect(safeSourceUrl('https://www.fundamentus.com.br/detalhes.php?papel=DEMO3')).toBe('https://www.fundamentus.com.br/detalhes.php?papel=DEMO3')
+  expect(safeSourceUrl('https://dados.cvm.gov.br/dados/x.zip')).toBe('https://dados.cvm.gov.br/dados/x.zip')
   expect(safeSourceUrl('https://statusinvest.com.br/acoes/demo3')).toBe('https://statusinvest.com.br/acoes/demo3')
   expect(safeSourceUrl('https://brapi.dev/api/quote/DEMO3')).not.toBeNull()
 })

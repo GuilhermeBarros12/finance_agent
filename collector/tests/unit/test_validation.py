@@ -86,9 +86,9 @@ def _methodologies(verdict: str = "comparable", *, window_b: str = "ttm") -> Met
     """Metodologia de TESTE (não a real): veredito configurável para os quatro indicadores."""
     data = yaml.safe_load(DEFAULT_METHODOLOGIES_PATH.read_text(encoding="utf-8"))
     data = copy.deepcopy(data)
-    for name in ("price_to_book", "price_to_earnings", "dividend_yield", "roe"):
+    for name in ("price_to_book", "price_to_earnings", "roe"):
         data["metrics"][name]["verdict"] = verdict
-        for source, window in (("fundamentus", "ttm"), ("statusinvest", window_b)):
+        for source, window in (("fundamentus", "ttm"), ("cvm", window_b)):
             data["metrics"][name]["sources"][source] = {
                 "methodology_id": "m1",
                 "formula": "f",
@@ -190,7 +190,7 @@ def test_tolerances_extra_forbid_e_unidade_errada():
 def test_metodologia_real_e_unknown_metadata():
     real = load_methodologies()
     r = check_comparability(
-        _obs("fundamentus", "1.00"), _obs("statusinvest", "1.00"), real.metrics["price_to_book"]
+        _obs("fundamentus", "1.00"), _obs("cvm", "1.00"), real.metrics["price_to_book"]
     )
     assert not r.comparable
     assert r.reason == "unknown_metadata"
@@ -199,7 +199,7 @@ def test_metodologia_real_e_unknown_metadata():
 def test_unidades_diferentes_incomparable():
     # O contrato rejeita unidade errada por métrica; a comparação ainda checa a moeda/unidade.
     a = _obs("fundamentus", "1.00")
-    b = _obs("statusinvest", "1.00").model_copy(update={"unit": Unit.PERCENT})
+    b = _obs("cvm", "1.00").model_copy(update={"unit": Unit.PERCENT})
     r = check_comparability(a, b, _methodologies().metrics["price_to_book"])
     assert not r.comparable and r.reason == "unit_mismatch"
     res = _run([a, b])
@@ -209,27 +209,27 @@ def test_unidades_diferentes_incomparable():
 
 def test_datas_incompativeis_incomparable():
     a = _obs("fundamentus", "1.00", reference_at="2026-09-18")
-    b = _obs("statusinvest", "1.00", reference_at="2026-09-17")
+    b = _obs("cvm", "1.00", reference_at="2026-09-17")
     res = _run([a, b])
     assert res.validation.status is ValidationStatus.INCOMPARABLE
     assert res.validation.reason == "date_mismatch"
 
 
 def test_uma_data_conhecida_e_outra_nao_incomparable():
-    res = _run([_obs("fundamentus", "1.00"), _obs("statusinvest", "1.00", reference_at=None)])
+    res = _run([_obs("fundamentus", "1.00"), _obs("cvm", "1.00", reference_at=None)])
     assert res.validation.status is ValidationStatus.INCOMPARABLE
     assert res.validation.reason == "reference_date_unknown"
 
 
 def test_instante_vira_dia_de_brasilia():
     a = _obs("fundamentus", "1.00", reference_at="2026-09-19T01:00:00Z")  # 22h do dia 18 em BRT
-    b = _obs("statusinvest", "1.00", reference_at="2026-09-18")
+    b = _obs("cvm", "1.00", reference_at="2026-09-18")
     assert _run([a, b]).validation.status is ValidationStatus.VERIFIED
 
 
 def test_janela_diferente_incomparable():
     res = _run(
-        [_obs("fundamentus", "1.00"), _obs("statusinvest", "1.00")],
+        [_obs("fundamentus", "1.00"), _obs("cvm", "1.00")],
         methodologies=_methodologies(window_b="12m"),
     )
     assert res.validation.status is ValidationStatus.INCOMPARABLE
@@ -238,22 +238,22 @@ def test_janela_diferente_incomparable():
 
 def test_periodos_diferentes_incomparable():
     a = _obs("fundamentus", "1.00", period=("2025-01-01", "2025-12-31"))
-    b = _obs("statusinvest", "1.00", period=("2025-04-01", "2026-03-31"))
+    b = _obs("cvm", "1.00", period=("2025-04-01", "2026-03-31"))
     res = _run([a, b])
     assert res.validation.reason == "period_mismatch"
 
 
 def test_methodology_id_da_observacao_precisa_bater_com_config():
     a = _obs("fundamentus", "1.00")
-    b = _obs("statusinvest", "1.00", methodology_id="outro")
+    b = _obs("cvm", "1.00", methodology_id="outro")
     assert _run([a, b]).validation.reason == "unknown_metadata"
-    c = _obs("statusinvest", "1.00", methodology_id="unknown")
+    c = _obs("cvm", "1.00", methodology_id="unknown")
     assert _run([a, c]).validation.reason == "unknown_metadata"
 
 
 def test_not_comparable_e_single_source_viram_incomparable():
     res = _run(
-        [_obs("fundamentus", "1.00"), _obs("statusinvest", "1.00")],
+        [_obs("fundamentus", "1.00"), _obs("cvm", "1.00")],
         methodologies=_methodologies("not_comparable"),
     )
     assert res.validation.reason == "not_comparable_metric"
@@ -281,23 +281,23 @@ def test_invalid():
 
 def test_invalid_de_uma_fonte_e_observacao_boa_da_outra_e_single_source():
     rec = InvalidRecord("AAAA3", Metric.PRICE_TO_BOOK, "fundamentus", "valor não numérico")
-    v = _run([_obs("statusinvest", "1.00")], invalid=[rec]).validation
+    v = _run([_obs("cvm", "1.00")], invalid=[rec]).validation
     assert v.status is ValidationStatus.SINGLE_SOURCE
-    assert v.observation_ids == ["statusinvest-AAAA3-price_to_book"]
+    assert v.observation_ids == ["cvm-AAAA3-price_to_book"]
     assert "valor não numérico" in (v.reason or "")
 
 
 def test_single_source():
-    v = _run([_obs("statusinvest", "1.00")]).validation
+    v = _run([_obs("cvm", "1.00")]).validation
     assert v.status is ValidationStatus.SINGLE_SOURCE
-    assert v.observation_ids == ["statusinvest-AAAA3-price_to_book"]
+    assert v.observation_ids == ["cvm-AAAA3-price_to_book"]
     assert v.selected_observation_id is None and v.comparison is None
     assert v.freshness is Freshness.FRESH
 
 
 def test_incomparable_com_metodologia_real():
     res = _run(
-        [_obs("fundamentus", "1.00"), _obs("statusinvest", "1.00")],
+        [_obs("fundamentus", "1.00"), _obs("cvm", "1.00")],
         methodologies=load_methodologies(),
     )
     v = res.validation
@@ -308,12 +308,12 @@ def test_incomparable_com_metodologia_real():
 
 
 def test_verified_seleciona_fundamentus():
-    v = _run([_obs("statusinvest", "1.01"), _obs("fundamentus", "1.00")]).validation
+    v = _run([_obs("cvm", "1.01"), _obs("fundamentus", "1.00")]).validation
     assert v.status is ValidationStatus.VERIFIED
     assert v.selected_observation_id == "fundamentus-AAAA3-price_to_book"
     assert set(v.observation_ids) == {
         "fundamentus-AAAA3-price_to_book",
-        "statusinvest-AAAA3-price_to_book",
+        "cvm-AAAA3-price_to_book",
     }
     c = v.comparison
     assert c is not None
@@ -324,24 +324,24 @@ def test_verified_seleciona_fundamentus():
 def test_divergent_nao_escolhe_lado_nem_media():
     v = _run(
         [
-            _obs("fundamentus", "8.50", metric=Metric.DIVIDEND_YIELD),
-            _obs("statusinvest", "9.10", metric=Metric.DIVIDEND_YIELD),
+            _obs("fundamentus", "8.50", metric=Metric.ROE),
+            _obs("cvm", "9.10", metric=Metric.ROE),
         ],
-        metric=Metric.DIVIDEND_YIELD,
+        metric=Metric.ROE,
     ).validation
     assert v.status is ValidationStatus.DIVERGENT
     assert v.selected_observation_id is None
     assert v.comparison is not None and v.comparison.delta_abs > v.comparison.limit
-    assert v.comparison.delta_abs == D("0.60") and v.comparison.limit == D("0.20")
+    assert v.comparison.delta_abs == D("0.60") and v.comparison.limit == D("0.50")
 
 
 def test_fronteira_no_motor_e_verified():
     v = _run(
         [
-            _obs("fundamentus", "1.00", metric=Metric.DIVIDEND_YIELD),
-            _obs("statusinvest", "1.20", metric=Metric.DIVIDEND_YIELD),
+            _obs("fundamentus", "1.00", metric=Metric.ROE),
+            _obs("cvm", "1.50", metric=Metric.ROE),
         ],
-        metric=Metric.DIVIDEND_YIELD,
+        metric=Metric.ROE,
     ).validation
     assert v.status is ValidationStatus.VERIFIED
     assert v.comparison.delta_abs == v.comparison.limit
@@ -364,7 +364,7 @@ def test_quote_price_so_brapi_e_single_source():
 
 
 def test_resultado_serializa_como_json_e_volta():
-    v = _run([_obs("fundamentus", "1.00"), _obs("statusinvest", "1.01")]).validation
+    v = _run([_obs("fundamentus", "1.00"), _obs("cvm", "1.01")]).validation
     dumped = v.model_dump(mode="json")
     assert isinstance(dumped["comparison"]["delta_abs"], str)
     assert FieldValidation.model_validate(dumped) == v
@@ -390,14 +390,14 @@ def test_fonte_repetida_vira_invalid_sem_publicar_nada():
 
 @pytest.mark.parametrize(("a", "b"), [("1.00", "1.01"), ("1.00", "5.00")])
 def test_calibragem_ligada_nunca_verified_nem_divergent(a, b):
-    res = _run([_obs("fundamentus", a), _obs("statusinvest", b)], calibration=True)
+    res = _run([_obs("fundamentus", a), _obs("cvm", b)], calibration=True)
     v = res.validation
     # P-17: nem verified nem divergent, nenhum lado escolhido, as duas fontes publicadas.
     assert v.status is ValidationStatus.INCOMPARABLE
     assert v.selected_observation_id is None
     assert v.observation_ids == [
         "fundamentus-AAAA3-price_to_book",
-        "statusinvest-AAAA3-price_to_book",
+        "cvm-AAAA3-price_to_book",
     ]
     assert res.unpublished_observation_ids == ()
     assert (v.reason or "").startswith("uncalibrated:")
@@ -405,7 +405,7 @@ def test_calibragem_ligada_nunca_verified_nem_divergent(a, b):
 
 @pytest.mark.parametrize(("b", "delta"), [("1.01", Decimal("0.01")), ("5.00", Decimal("4.00"))])
 def test_calibragem_registra_a_comparacao_em_campos_proprios(b, delta):
-    v = _run([_obs("fundamentus", "1.00"), _obs("statusinvest", b)], calibration=True).validation
+    v = _run([_obs("fundamentus", "1.00"), _obs("cvm", b)], calibration=True).validation
     tol = load_tolerances().metrics[Metric.PRICE_TO_BOOK]
     assert v.comparison is not None
     assert v.comparison.delta_abs == delta
@@ -417,7 +417,7 @@ def test_calibragem_registra_a_comparacao_em_campos_proprios(b, delta):
 
 
 def test_calibragem_e_o_modo_normal_calculam_a_mesma_comparacao():
-    obs = [_obs("fundamentus", "1.00"), _obs("statusinvest", "5.00")]
+    obs = [_obs("fundamentus", "1.00"), _obs("cvm", "5.00")]
     calibrando = _run(obs, calibration=True).validation
     normal = _run(obs, calibration=False).validation
     assert normal.status is ValidationStatus.DIVERGENT
@@ -426,7 +426,7 @@ def test_calibragem_e_o_modo_normal_calculam_a_mesma_comparacao():
 
 def test_calibragem_nao_esconde_incomparable():
     res = _run(
-        [_obs("fundamentus", "1.00", reference_at="2026-09-17"), _obs("statusinvest", "1.00")],
+        [_obs("fundamentus", "1.00", reference_at="2026-09-17"), _obs("cvm", "1.00")],
         calibration=True,
     )
     assert res.validation.status is ValidationStatus.INCOMPARABLE
@@ -439,9 +439,9 @@ def test_modo_de_calibragem_comeca_ligado_por_padrao():
 def test_snapshot_com_calibragem_ligada_nao_gera_selo():
     obs = [
         _obs("fundamentus", "1.00"),
-        _obs("statusinvest", "1.00"),
-        _obs("fundamentus", "5.00", metric=Metric.DIVIDEND_YIELD),
-        _obs("statusinvest", "9.00", metric=Metric.DIVIDEND_YIELD),
+        _obs("cvm", "1.00"),
+        _obs("fundamentus", "5.00", metric=Metric.ROE),
+        _obs("cvm", "9.00", metric=Metric.ROE),
     ]
     results = validate_snapshot(
         ["AAAA3"],
@@ -464,10 +464,10 @@ def test_snapshot_com_calibragem_ligada_nao_gera_selo():
 def test_ativo_com_uma_metrica_boa_e_outra_ruim():
     obs = [
         _obs("fundamentus", "1.00"),
-        _obs("statusinvest", "1.01"),  # P/VP concorda
-        _obs("fundamentus", "8.50", metric=Metric.DIVIDEND_YIELD),
-        _obs("statusinvest", "9.10", metric=Metric.DIVIDEND_YIELD),  # DY diverge
-        _obs("fundamentus", "12.0", metric=Metric.ROE),  # ROE só uma fonte
+        _obs("cvm", "1.01"),  # P/VP concorda
+        _obs("fundamentus", "8.50", metric=Metric.ROE),
+        _obs("cvm", "9.10", metric=Metric.ROE),  # ROE diverge
+        _obs("fundamentus", "12.0", metric=Metric.DIVIDEND_YIELD),  # DY só uma fonte
     ]
     results = validate_snapshot(
         ["AAAA3"],
@@ -479,8 +479,8 @@ def test_ativo_com_uma_metrica_boa_e_outra_ruim():
     )
     by = {r.validation.metric: r.validation for r in results}
     assert by[Metric.PRICE_TO_BOOK].status is ValidationStatus.VERIFIED
-    assert by[Metric.DIVIDEND_YIELD].status is ValidationStatus.DIVERGENT
-    assert by[Metric.ROE].status is ValidationStatus.SINGLE_SOURCE
+    assert by[Metric.ROE].status is ValidationStatus.DIVERGENT
+    assert by[Metric.DIVIDEND_YIELD].status is ValidationStatus.SINGLE_SOURCE
     assert by[Metric.PRICE_TO_EARNINGS].status is ValidationStatus.MISSING
     assert by[Metric.QUOTE_PRICE].status is ValidationStatus.MISSING
 
@@ -488,7 +488,7 @@ def test_ativo_com_uma_metrica_boa_e_outra_ruim():
 def test_campo_nao_herda_validacao_de_outro_ativo():
     obs = [
         _obs("fundamentus", "1.00", asset="AAAA3"),
-        _obs("statusinvest", "1.00", asset="AAAA3"),
+        _obs("cvm", "1.00", asset="AAAA3"),
         _obs("fundamentus", "1.00", asset="BBBB3"),
     ]
     results = validate_snapshot(
@@ -566,7 +566,7 @@ def test_freshness_vai_para_a_validacao():
 def _sem_data_base(*, calibration=False):
     obs = [
         _obs("fundamentus", "1.00", reference_at=None),
-        _obs("statusinvest", "1.00", reference_at=None),
+        _obs("cvm", "1.00", reference_at=None),
     ]
     return _run(obs, calibration=calibration)
 
@@ -582,7 +582,7 @@ def test_duas_sem_data_base_sao_incomparable_nao_usam_collected_at(calibration):
 
 def test_check_comparability_duas_sem_data_base():
     a = _obs("fundamentus", "1.00", reference_at=None)
-    b = _obs("statusinvest", "1.00", reference_at=None)
+    b = _obs("cvm", "1.00", reference_at=None)
     assert a.collected_at == b.collected_at
     res = check_comparability(a, b, _methodologies().metrics["price_to_book"])
     assert not res.comparable and res.reason == "reference_date_unknown"
@@ -591,11 +591,9 @@ def test_check_comparability_duas_sem_data_base():
 @pytest.mark.parametrize("declared", [False, None])
 def test_metodologia_sem_data_declarada_nao_chega_a_verified(declared):
     dump = _methodologies().model_dump(mode="json")
-    dump["metrics"]["price_to_book"]["sources"]["statusinvest"]["reference_date_available"] = (
-        declared
-    )
+    dump["metrics"]["price_to_book"]["sources"]["cvm"]["reference_date_available"] = declared
     res = _run(
-        [_obs("fundamentus", "1.00"), _obs("statusinvest", "1.00")],
+        [_obs("fundamentus", "1.00"), _obs("cvm", "1.00")],
         methodologies=Methodologies.model_validate(dump),
     )
     assert res.validation.status is ValidationStatus.INCOMPARABLE
@@ -605,7 +603,7 @@ def test_metodologia_sem_data_declarada_nao_chega_a_verified(declared):
 @pytest.mark.parametrize("calibration", [False, True])
 def test_veredito_insufficient_metadata_com_fontes_completas_e_incomparable(calibration):
     res = _run(
-        [_obs("fundamentus", "1.00"), _obs("statusinvest", "1.00")],
+        [_obs("fundamentus", "1.00"), _obs("cvm", "1.00")],
         calibration=calibration,
         methodologies=_methodologies("insufficient_metadata"),
     )
@@ -632,15 +630,15 @@ def test_calibration_mode_exige_booleano(value):
 
 def test_registros_invalidos_nao_vazam_entre_ativos_e_metricas():
     outros = [
-        InvalidRecord("BBBB3", Metric.PRICE_TO_BOOK, "statusinvest", "falha de outro ativo"),
-        InvalidRecord("AAAA3", Metric.ROE, "statusinvest", "falha de outra métrica"),
+        InvalidRecord("BBBB3", Metric.PRICE_TO_BOOK, "cvm", "falha de outro ativo"),
+        InvalidRecord("AAAA3", Metric.ROE, "cvm", "falha de outra métrica"),
     ]
     v = _run([_obs("fundamentus", "1.00")], invalid=outros).validation
     assert v.status is ValidationStatus.SINGLE_SOURCE
     assert v.reason is None
     v = _run([], invalid=outros).validation
     assert v.status is ValidationStatus.MISSING
-    proprio = InvalidRecord("AAAA3", Metric.PRICE_TO_BOOK, "statusinvest", "falha propria")
+    proprio = InvalidRecord("AAAA3", Metric.PRICE_TO_BOOK, "cvm", "falha propria")
     v = _run([_obs("fundamentus", "1.00")], invalid=[*outros, proprio]).validation
     assert "falha propria" in v.reason and "outro ativo" not in v.reason
     assert "outra métrica" not in v.reason
@@ -687,10 +685,10 @@ def test_datetime_sem_fuso_e_rejeitado():
 def test_selecao_sem_fundamentus_e_invalid_e_nao_escolhe_outra_fonte():
     dump = _methodologies().model_dump(mode="json")
     dump["metrics"]["price_to_book"]["sources"]["fonte_z"] = dict(
-        dump["metrics"]["price_to_book"]["sources"]["statusinvest"]
+        dump["metrics"]["price_to_book"]["sources"]["cvm"]
     )
     meth = Methodologies.model_validate(dump)
-    a = _obs("statusinvest", "1.00")
+    a = _obs("cvm", "1.00")
     b = _obs("fonte_z", "1.00")
     for calibration in (False, True):
         res = _run([a, b], methodologies=meth, calibration=calibration)

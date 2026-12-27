@@ -127,11 +127,11 @@ Deno.test({
           assertEquals(b.snapshot.status_counts, expected);
 
           if (b.snapshot.snapshot_id === SEED_SNAPSHOT) {
-            // supabase/seed.sql: uma validação em cada um destes quatro estados.
+            // supabase/seed.sql: uma validação em cada um destes cinco estados.
             assertEquals(b.snapshot.status_counts, {
               verified: 1,
               divergent: 1,
-              single_source: 0,
+              single_source: 1,
               incomparable: 1,
               missing: 1,
               not_applicable: 0,

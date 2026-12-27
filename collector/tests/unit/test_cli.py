@@ -2,6 +2,7 @@
 
 import io
 import json
+import zipfile
 from pathlib import Path
 
 import httpx
@@ -50,6 +51,11 @@ def test_doctor_online_usa_transporte_falso_e_nao_vaza_token():
         seen.append(request.url.host)
         if request.url.host == "www.fundamentus.com.br":
             return httpx.Response(200, content=FUNDAMENTUS_PAGE)
+        if request.url.host == "dados.cvm.gov.br":
+            buffer = io.BytesIO()
+            with zipfile.ZipFile(buffer, "w") as archive:
+                archive.writestr("fca_ficticio.csv", "a;b")
+            return httpx.Response(200, content=buffer.getvalue())
         body = {
             "results": [
                 {
@@ -68,7 +74,8 @@ def test_doctor_online_usa_transporte_falso_e_nao_vaza_token():
     code, out, err = _run(["doctor", "--online"], env, httpx.MockTransport(handler))
     checks = json.loads(out)["checks"]
     assert code == 0 and checks["brapi"] == "ok" and checks["fundamentus"] == "ok"
-    assert seen == ["brapi.dev", "www.fundamentus.com.br"]
+    assert checks["cvm"] == "ok"
+    assert seen == ["brapi.dev", "www.fundamentus.com.br", "dados.cvm.gov.br"]
     assert TOKEN not in out + err
 
 
@@ -92,7 +99,7 @@ def test_run_dry_run_fixtures_nao_precisa_de_banco():
     code, out, err = _run(["run", "--mode", "fixtures", "--dry-run"], {**BASE, "APP_ENV": "local"})
     report = json.loads(out)
     assert code == 0, err
-    assert report["published"] is False and report["observations_collected"] == 18
+    assert report["published"] is False and report["observations_collected"] == 16
 
 
 def test_run_publicar_sem_url_do_banco_falha_com_mensagem_clara():

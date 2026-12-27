@@ -34,7 +34,7 @@ export const SNAP = "d0000000-0000-4000-8000-000000000001";
 
 const RUN = "c0000000-0000-4000-8000-000000000001";
 const SRC_FUND = "fundamentus";
-const SRC_STATUS = "statusinvest";
+const SRC_CVM = "cvm";
 
 export interface StoredRun extends RunRow {
   user_id: string;
@@ -125,11 +125,11 @@ export function defaultMarket() {
   const e = (n: number) => `e0000000-0000-4000-8000-00000000000${n}`;
   const observations: ObservationRow[] = [
     obs(1, A_DEMO, "price_to_book", SRC_FUND, "1,50", "1.50", "ratio", null),
-    obs(2, A_DEMO, "price_to_book", SRC_STATUS, "1,51", "1.51", "ratio", null),
+    obs(2, A_DEMO, "price_to_book", SRC_CVM, "1,51", "1.51", "ratio", null),
     obs(
       3,
       A_DEMO,
-      "dividend_yield",
+      "roe",
       SRC_FUND,
       "8,50%",
       "8.50",
@@ -139,8 +139,8 @@ export function defaultMarket() {
     obs(
       4,
       A_DEMO,
-      "dividend_yield",
-      SRC_STATUS,
+      "roe",
+      SRC_CVM,
       "9,10%",
       "9.10",
       "percent",
@@ -160,7 +160,7 @@ export function defaultMarket() {
       6,
       A_TEST,
       "price_to_earnings",
-      SRC_STATUS,
+      SRC_CVM,
       "9,8",
       "9.8",
       "ratio",
@@ -168,6 +168,16 @@ export function defaultMarket() {
       "2026-06-30",
     ),
     obs(7, A_ONEA, "roe", SRC_FUND, "15,25%", "15.25", "percent", null),
+    obs(
+      8,
+      A_DEMO,
+      "dividend_yield",
+      SRC_FUND,
+      "6,40%",
+      "6.40",
+      "percent",
+      null,
+    ),
   ];
   const validations: ValidationRow[] = [
     validation(1, A_DEMO, "price_to_book", "verified", [e(1), e(2)], e(1), [
@@ -176,7 +186,7 @@ export function defaultMarket() {
       "0.02",
       "0.02",
     ]),
-    validation(2, A_DEMO, "dividend_yield", "divergent", [e(3), e(4)], null, [
+    validation(2, A_DEMO, "roe", "divergent", [e(3), e(4)], null, [
       "0.60",
       "0.20",
       "0.20",
@@ -202,6 +212,15 @@ export function defaultMarket() {
       "unknown_reference_date",
     ),
     validation(5, A_ONEA, "roe", "single_source", [e(7)], e(7), null),
+    validation(
+      6,
+      A_DEMO,
+      "dividend_yield",
+      "single_source",
+      [e(8)],
+      null,
+      null,
+    ),
   ];
   const snapshot: SnapshotRow = {
     id: SNAP,
@@ -416,7 +435,7 @@ export function validBody(overrides: Record<string, unknown> = {}) {
     conversation_id: CONV_ANA,
     selection: {
       asset_ids: ["DEMO3"],
-      metrics: ["price_to_book", "dividend_yield"],
+      metrics: ["price_to_book", "roe"],
     },
     ...overrides,
   };

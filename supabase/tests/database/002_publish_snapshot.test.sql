@@ -106,7 +106,7 @@ select throws_ok(
 select throws_ok(
   $$insert into public.collection_runs (id, status) values ('c9000000-0000-4000-8000-000000000009', 'succeeded')$$,
   '42501', null, 'collector_ingest não cria execução já encerrada (RLS)');
-select ok((select count(*) from public.assets) = 2 and (select count(*) from public.data_sources) = 3,
+select ok((select count(*) from public.assets) = 2 and (select count(*) from public.data_sources) = 4,
   'collector_ingest lê assets e data_sources');
 select throws_ok(
   $$select public.prune_snapshots(1)$$, '42501', null,
@@ -135,15 +135,15 @@ values
   ('e1000000-0000-4000-8000-000000000001', 'c1000000-0000-4000-8000-0000000000a1', 'DEMO3', 'fundamentus',
    'price_to_book', '1,40', 1.40, 'ratio', null, '2026-11-14', '2026-11-14T10:01:00Z',
    'https://www.fundamentus.com.br/exemplo/DEMO3', 'provisional', 't09', repeat('a', 64)),
-  ('e1000000-0000-4000-8000-000000000002', 'c1000000-0000-4000-8000-0000000000a1', 'DEMO3', 'statusinvest',
+  ('e1000000-0000-4000-8000-000000000002', 'c1000000-0000-4000-8000-0000000000a1', 'DEMO3', 'cvm',
    'price_to_book', '1,41', 1.41, 'ratio', null, '2026-11-14', '2026-11-14T10:02:00Z',
-   'https://statusinvest.com.br/exemplo/DEMO3', 'provisional', 't09', repeat('b', 64)),
+   'https://dados.cvm.gov.br/exemplo/DEMO3', 'provisional', 't09', repeat('b', 64)),
   ('e1000000-0000-4000-8000-000000000003', 'c1000000-0000-4000-8000-0000000000a1', 'DEMO3', 'fundamentus',
-   'dividend_yield', '8,50%', 8.50, 'percent', null, '2026-11-14', '2026-11-14T10:01:00Z',
+   'roe', '8,50%', 8.50, 'percent', null, '2026-11-14', '2026-11-14T10:01:00Z',
    'https://www.fundamentus.com.br/exemplo/DEMO3', 'provisional', 't09', repeat('a', 64)),
-  ('e1000000-0000-4000-8000-000000000004', 'c1000000-0000-4000-8000-0000000000a1', 'DEMO3', 'statusinvest',
-   'dividend_yield', '9,10%', 9.10, 'percent', null, '2026-11-14', '2026-11-14T10:02:00Z',
-   'https://statusinvest.com.br/exemplo/DEMO3', 'provisional', 't09', repeat('b', 64)),
+  ('e1000000-0000-4000-8000-000000000004', 'c1000000-0000-4000-8000-0000000000a1', 'DEMO3', 'cvm',
+   'roe', '9,10%', 9.10, 'percent', null, '2026-11-14', '2026-11-14T10:02:00Z',
+   'https://dados.cvm.gov.br/exemplo/DEMO3', 'provisional', 't09', repeat('b', 64)),
   ('e1000000-0000-4000-8000-000000000005', 'c1000000-0000-4000-8000-0000000000a1', 'TEST4', 'brapi',
    'quote_price', '10,25', 10.25, 'BRL', 'BRL', '2026-11-14', '2026-11-14T10:01:00Z',
    'https://brapi.dev/exemplo/TEST4', 'provisional', 't09', repeat('c', 64));
@@ -155,7 +155,7 @@ values
    'e1000000-0000-4000-8000-000000000001',
    array['e1000000-0000-4000-8000-000000000001', 'e1000000-0000-4000-8000-000000000002']::uuid[],
    0.01, 0.03, 0.02, 0.02, 't09', null),
-  ('c1000000-0000-4000-8000-0000000000a1', 'DEMO3', 'dividend_yield', 'divergent', 'fresh', null,
+  ('c1000000-0000-4000-8000-0000000000a1', 'DEMO3', 'roe', 'divergent', 'fresh', null,
    array['e1000000-0000-4000-8000-000000000003', 'e1000000-0000-4000-8000-000000000004']::uuid[],
    0.60, 0.20, 0.20, 0, 't09', 'acima da tolerância'),
   ('c1000000-0000-4000-8000-0000000000a1', 'TEST4', 'quote_price', 'single_source', 'fresh',
@@ -197,7 +197,7 @@ select is(
   'e1000000-0000-4000-8000-000000000001'::uuid, 'id da observação preservado na validação');
 select ok(
   (select f.selected_observation_id is null from public.field_validations f
-   where f.metric = 'dividend_yield' and f.snapshot_id = (select snapshot_id from public.active_snapshot)),
+   where f.metric = 'roe' and f.asset_id = 'a0000000-0000-4000-8000-000000000001' and f.snapshot_id = (select snapshot_id from public.active_snapshot)),
   'divergent segue sem observação escolhida');
 select is(
   (select count(*)::int from public.staging_observations where run_id = 'c1000000-0000-4000-8000-0000000000a1')
