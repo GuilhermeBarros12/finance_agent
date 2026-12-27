@@ -226,8 +226,9 @@ test('lista de fontes mostra o estado de permissão de cada uma, com texto', asy
     expect(item).toBeTruthy()
     const label = source.permission === 'permitida' ? 'Permitida' : source.permission === 'indefinida' ? 'Indefinida' : 'Proibida'
     expect(within(item).getByRole('img', { name: `Permissão de coleta: ${label}` })).toBeTruthy()
-    expect(item.textContent).toContain('Coleta habilitada')
-    expect(item.textContent).toContain('14/11/2026')
+    expect(item.textContent).toContain(source.enabled ? 'Coleta habilitada' : 'Coleta desabilitada')
+    const [year, month, day] = source.reviewedAt.split('-')
+    expect(item.textContent).toContain(`${day}/${month}/${year}`)
   }
   expect(within(section).getAllByRole('img', { name: 'Permissão de coleta: Indefinida' })).toHaveLength(2)
   expect(within(section).getAllByRole('img', { name: 'Permissão de coleta: Permitida' })).toHaveLength(1)
