@@ -176,14 +176,18 @@ class Pipeline:
 
     def _gather(
         self, adapters: Sequence[SourceCollector]
-    ) -> tuple[list[Observation], list[SourceFailure]]:
+    ) -> tuple[list[Observation], list[SourceFailure], dict[tuple[str, Metric], list[str]]]:
         observations: list[Observation] = []
         failures: list[SourceFailure] = []
+        missing: dict[tuple[str, Metric], list[str]] = {}
         universe = set(self._universe)
         seen_outside: set[tuple[str, str]] = set()  # (asset_id, source_id): uma falha por par
         for adapter in adapters:
             result = self._collect_source(adapter)
             failures.extend(result.failures)
+            for key, reason in result.missing.items():
+                if key[0] in universe:
+                    missing.setdefault(key, []).append(_clean_reason(reason))
             for obs in result.observations:
                 if obs.asset_id not in universe:
                     # o motor lança ValueError para ativo fora do universo: descartar aqui
@@ -197,7 +201,7 @@ class Pipeline:
                         )
                     continue
                 observations.append(obs)
-        return observations, failures
+        return observations, failures, missing
 
     # -- execução -----------------------------------------------------------------------
     def run(self, options: RunOptions) -> RunReport:
@@ -226,7 +230,7 @@ class Pipeline:
         adapters = self._build_adapters(run_id)
         if not adapters:
             raise ConfigurationError("nenhum adaptador de fonte registrado")
-        observations, failures = self._gather(adapters)
+        observations, failures, field_missing = self._gather(adapters)
         collected_at = self._clock()
 
         failed_assets: dict[str, set[str]] = {}
@@ -237,6 +241,10 @@ class Pipeline:
             for asset, sources in failed_assets.items()
             for metric in Metric
         }
+        # O motivo declarado pela fonte para o campo vem antes da falha genérica do ativo.
+        for key, reasons in field_missing.items():
+            generic = [missing_reasons[key]] if key in missing_reasons else []
+            missing_reasons[key] = "; ".join([*reasons, *generic])
 
         started = time.monotonic()
         results: list[FieldResult] = validate_snapshot(

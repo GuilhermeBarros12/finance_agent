@@ -40,12 +40,13 @@ from collector.settings import (
 from collector.sources.base import SourceCollector
 from collector.sources.brapi import SOURCE_ID as BRAPI_ID
 from collector.sources.brapi import BrapiAdapter
+from collector.sources.fundamentus import SOURCE_ID as FUNDAMENTUS_ID
+from collector.sources.fundamentus import FundamentusAdapter
 from collector.store import PostgresStore, PublishRejected, StoreError
 from collector.validation.tolerance import Tolerances, load_tolerances
 
-# Adaptadores com implementação nesta fatia. Fundamentus (T12) e StatusInvest (T13) se
-# registram aqui depois, sem mudar o pipeline.
-REGISTERED_SOURCES = (BRAPI_ID,)
+# Adaptadores com implementação nesta fatia. A CVM (T13) se registra aqui depois.
+REGISTERED_SOURCES = (BRAPI_ID, FUNDAMENTUS_ID)
 
 EXIT_OK = 0
 EXIT_FAILURE = 1
@@ -148,9 +149,20 @@ def _doctor_online(
             ok = False
             reason = result.failures[0].reason if result.failures else "sem resposta"
             checks[BRAPI_ID] = f"falhou: {reason}"
+        fundamentus = settings.sources.get(FUNDAMENTUS_ID)
+        if fundamentus.enabled:
+            page = FundamentusAdapter(
+                http, fundamentus, settings.methodologies, "doctor-online"
+            ).collect(settings.universe.stocks)
+            if page.observations or page.missing:
+                checks[FUNDAMENTUS_ID] = "ok"
+            else:
+                ok = False
+                reason = page.failures[0].reason if page.failures else "sem resposta"
+                checks[FUNDAMENTUS_ID] = f"falhou: {reason}"
     for source in settings.sources.sources:
         if source.enabled and source.id not in REGISTERED_SOURCES:
-            checks[source.id] = "sem adaptador registrado (T12/T13)"
+            checks[source.id] = "sem adaptador registrado (T13)"
     log.event("doctor_online", **{f"fonte_{k}": v for k, v in checks.items()})
     return {"ok": ok, "checks": checks}
 
@@ -234,6 +246,10 @@ def _run(
                         continue
                     if source.id == BRAPI_ID:
                         adapters.append(BrapiAdapter(http, source, SecretStr(token), run_id))
+                    elif source.id == FUNDAMENTUS_ID:
+                        adapters.append(
+                            FundamentusAdapter(http, source, settings.methodologies, run_id)
+                        )
                     else:
                         log.event("fonte_sem_adaptador", fonte=source.id)
                 return adapters

@@ -79,7 +79,7 @@ Estado de validação de um campo de um ativo num snapshot (README 7.5). `unique
 | `observation_ids` | uuid[] | Observações usadas na comparação. |
 | `delta_abs`, `limit_value`, `atol`, `rtol` | numeric, nulos | Obrigatórios (e não negativos) em `verified` e `divergent`. Em `incomparable` são opcionais, mas tudo ou nada, junto com `tolerance_version`: o modo de calibragem grava aqui a comparação calculada com a tolerância ainda não calibrada (P-17, migration `20261116000003_calibration_comparison.sql`). Nulos nos demais estados. A mesma regra vale em `staging_validations`. |
 | `tolerance_version` | text, nulo | Obrigatório com os campos acima. |
-| `reason` | text, nulo | |
+| `reason` | text, nulo | Texto livre. Em campo `missing`, o coletor grava o código declarado pela fonte: `zero_marcador_fundamentus` (P/L, P/VP ou ROE `0,00`), `traco_fundamentus` (`-`), `ausente_fundamentus` (célula vazia ou `N/A`), `sem_negociacao_fundamentus` (cotação zero) ou `valor_ilegivel_fundamentus`; se o ativo também teve falha de coleta, o texto continua com `; falha de coleta em: <fontes>`. |
 | `created_at` | timestamptz | |
 
 ### `active_snapshot`
