@@ -124,13 +124,62 @@ Valores lidos pelo autor no navegador. São dados reais e ficam só neste docume
 
 No Fundamentus, PETR3 tem P/L 4,25 com cotação 46,35: 46,35 / 4,25 = 10,9. O LPA é o mesmo para as duas classes; muda só a cotação.
 
-## 4. CVM — dados abertos (estrutura a confirmar)
+## 4. CVM — dados abertos (confirmado em 2026-12-27)
 
-**Esta seção é hipótese a confirmar** com os arquivos reais antes de escrever o adaptador (pendência P-22). Ela vem de documentação e de bibliotecas conhecidas, não de uma leitura dos arquivos neste projeto.
+Estrutura conferida com os arquivos reais (`dfp_cia_aberta_2025.zip`, `itr_cia_aberta_2026.zip`, `fca_cia_aberta_2026.zip`), baixados em 2026-12-27. Fecha a pendência P-22.
 
-- **Portal:** `https://dados.cvm.gov.br`, conjuntos `cia_aberta-doc-dfp` (anual) e `cia_aberta-doc-itr` (trimestral).
-- **Arquivos:** um ZIP por ano, por exemplo `https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/ITR/DADOS/itr_cia_aberta_2025.zip` e `.../DFP/DADOS/dfp_cia_aberta_2025.zip`. Atualização semanal.
-- **Dentro do ZIP:** um CSV por demonstração e por visão, por exemplo `itr_cia_aberta_DRE_con_2025.csv` (DRE consolidada), `..._BPP_con_...` (passivo e patrimônio líquido), `..._ind_...` (individual), e um CSV de composição do capital (`..._composicao_capital_...`).
-- **Formato esperado:** separador `;`, codificação ISO-8859-1, colunas como `CNPJ_CIA`, `DT_REFER`, `VERSAO`, `DENOM_CIA`, `CD_CVM`, `MOEDA`, `ESCALA_MOEDA` (`MIL` ou `UNIDADE`), `ORDEM_EXERC` (`ÚLTIMO` ou `PENÚLTIMO`), `DT_INI_EXERC`, `DT_FIM_EXERC`, `CD_CONTA`, `DS_CONTA`, `VL_CONTA`.
-- **Ticker para companhia:** o cadastro de valores mobiliários do conjunto FCA traz o código de negociação. Alternativa simples: uma tabela fixa em `config/universe.yaml` com o código CVM de cada ticker do universo, revisada à mão.
-- **Bancos:** plano de contas diferente; confirmar as contas de lucro e patrimônio líquido para ITUB4, BBDC4 e BBAS3.
+### Arquivos
+
+| Conjunto | URL do diretório | Arquivo | Tamanho aproximado |
+| --- | --- | --- | --- |
+| DFP (anual) | `https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/DFP/DADOS/` | `dfp_cia_aberta_{ANO}.zip` | 13 MB |
+| ITR (trimestral) | `https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/ITR/DADOS/` | `itr_cia_aberta_{ANO}.zip` | 30 MB |
+| FCA (cadastro) | `https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/FCA/DADOS/` | `fca_cia_aberta_{ANO}.zip` | 0,4 MB |
+
+Os ZIPs são atualizados semanalmente (o servidor informa `last-modified`). Cada ZIP de DFP e ITR traz um CSV por demonstração e visão: `{doc}_cia_aberta_{DEMO}_{con|ind}_{ANO}.csv`, com `DEMO` em `BPA`, `BPP`, `DRE`, `DRA`, `DFC_MD`, `DFC_MI`, `DMPL`, `DVA`; mais `{doc}_cia_aberta_composicao_capital_{ANO}.csv`, `{doc}_cia_aberta_parecer_{ANO}.csv` e o índice `{doc}_cia_aberta_{ANO}.csv`.
+
+### Formato
+
+- Separador `;`, codificação **ISO-8859-1**, decimal com ponto (`35331000.0000000000`).
+- Demonstrações (`BPP`, `DRE` e as demais): `CNPJ_CIA;DT_REFER;VERSAO;DENOM_CIA;CD_CVM;GRUPO_DFP;MOEDA;ESCALA_MOEDA;ORDEM_EXERC;DT_INI_EXERC;DT_FIM_EXERC;CD_CONTA;DS_CONTA;VL_CONTA;ST_CONTA_FIXA`.
+- `ESCALA_MOEDA` é `MIL` nos casos vistos: multiplique `VL_CONTA` por 1.000. Trate `UNIDADE` também.
+- `ORDEM_EXERC` é `ÚLTIMO` (período atual) ou `PENÚLTIMO` (comparativo do ano anterior).
+- No ITR, a DRE traz duas janelas por período: o trimestre isolado (`DT_INI_EXERC` no início do trimestre) e o acumulado do ano (`DT_INI_EXERC` em 1º de janeiro). Use o acumulado.
+- **Reapresentações:** a mesma `DT_REFER` pode aparecer com `VERSAO` 1 e 2 (exemplo real: PETR4 em 2026-03-31). Use sempre a maior versão.
+- Composição do capital: `CNPJ_CIA;DT_REFER;VERSAO;DENOM_CIA;QT_ACAO_ORDIN_CAP_INTEGR;QT_ACAO_PREF_CAP_INTEGR;QT_ACAO_TOTAL_CAP_INTEGR;QT_ACAO_ORDIN_TESOURO;QT_ACAO_PREF_TESOURO;QT_ACAO_TOTAL_TESOURO`.
+- **Cuidado com a escala das ações:** o arquivo de composição não tem coluna de escala, e há companhias que informam em milhares. Exemplo real: ITUB4 aparece com `11026869` ações no total, quando o número real é cerca de 11 bilhões. PETR4, BBAS3, BBDC4 e WEGE3 informam em unidades.
+- Cadastro de ticker: `fca_cia_aberta_valor_mobiliario_{ANO}.csv`, colunas `CNPJ_Companhia`, `Codigo_Negociacao`, `Mercado`, `Data_Fim_Negociacao`. Os 12 tickers do universo foram encontrados, cada um com um único CNPJ.
+
+### Contas usadas
+
+Use as demonstrações **individuais** (`_ind_`). Elas reproduziram os números do Fundamentus inclusive para bancos; as consolidadas divergem para bancos. Localize as contas pela **descrição**, não pelo código, porque o código muda entre companhias (exemplo real: o lucro é `3.11` na PETR4 e `3.13` no ITUB4).
+
+| Dado | Demonstração | Conta |
+| --- | --- | --- |
+| Lucro do período | DRE individual | Conta de primeiro nível (código `3.xx`) cuja descrição começa com "Lucro" e termina em "do Período" (variações reais: "Lucro/Prejuízo do Período", "Lucro ou Prejuízo Líquido do Período") |
+| Patrimônio líquido | BPP individual | Conta de primeiro nível (código `2.0x`) com descrição "Patrimônio Líquido" |
+| Ações | Composição do capital | `QT_ACAO_TOTAL_CAP_INTEGR` |
+
+### Fórmulas que reproduzem o Fundamentus
+
+- **Lucro dos últimos 12 meses** = lucro do último DFP + acumulado do ano no último ITR (`ÚLTIMO`) − acumulado do mesmo período do ano anterior (`PENÚLTIMO` do mesmo ITR).
+- **LPA** = lucro 12 meses / total de ações (sem descontar tesouraria; conferido com WEGE3, que tem ações em tesouraria).
+- **VPA** = patrimônio líquido do último ITR / total de ações.
+- **P/L** = cotação da classe / LPA; **P/VP** = cotação da classe / VPA. O LPA e o VPA são os mesmos para todas as classes da companhia.
+- **ROE** = lucro 12 meses / patrimônio líquido do último ITR × 100.
+
+### Conferência com o Fundamentus (2026-12-27)
+
+Dados de 2026-09-30 (último ITR) e 2025-12-31 (último DFP), cotações da tabela do Fundamentus (a brapi deu a mesma cotação de PETR4, 41,04, com instante 2026-12-23T21:00Z). Os valores são reais e ficam só neste documento, como evidência; não viram fixture.
+
+| Ticker | ROE CVM | ROE Fund. | P/L CVM | P/L Fund. | P/VP CVM | P/VP Fund. |
+| --- | --- | --- | --- | --- | --- | --- |
+| PETR4 | 27,82% | 27,82% | 3,77 | 3,77 | 1,05 | 1,05 |
+| ITUB4 | 21,37% | 21,37% | 9,25 | 9,25 | 1,98 | 1,98 |
+| BBAS3 | 6,99% | 6,99% | 6,53 | 6,53 | 0,46 | 0,46 |
+| WEGE3 | 31,41% | 31,41% | 31,53 | 31,53 | 9,90 | 9,90 |
+| BBDC4 | 13,62% | 13,62% | **5,87** | **6,20** | **0,80** | **0,84** |
+
+No BBDC4 o ROE bate, mas P/L e P/VP divergem 5,6%. O Fundamentus usa cerca de 11,19 bilhões de ações; o ITR de setembro informa 10,59 bilhões. A causa provável é um evento societário depois de 30 de setembro (bonificação ou desdobramento) já refletido no Fundamentus. **É exatamente o tipo de divergência que o sistema deve mostrar, com as duas fontes, sem escolher um lado.**
+
+Conclusão: com as contas individuais e as fórmulas acima, a CVM e o Fundamentus seguem a mesma metodologia para P/L, P/VP e ROE. As diferenças esperadas vêm de cotação (instante diferente), de número de ações (eventos societários) e de atraso na atualização dos balanços.

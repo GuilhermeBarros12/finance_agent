@@ -25,7 +25,11 @@ def _body(symbol: str = "DEMO3", **over: object) -> bytes:
     }
     item.update(over)
     item = {k: v for k, v in item.items() if v is not ...}
-    return json.dumps({"results": [item]}).encode()
+    sym = item.pop("symbol", ...)
+    wrapped: dict[str, object] = {"data": item}
+    if sym is not ...:
+        wrapped["symbol"] = sym
+    return json.dumps({"results": [wrapped]}).encode()
 
 
 def _adapter(handler, token: str = TOKEN):  # type: ignore[no-untyped-def]
@@ -75,8 +79,8 @@ def test_no_binary_float_error() -> None:
     assert _parse(_body(regularMarketPrice=0.1))[0].value_decimal == Decimal("0.1")
     assert (
         _parse(
-            b'{"results":[{"symbol":"DEMO3","regularMarketPrice":38,'
-            b'"regularMarketTime":"2026-11-13T20:07:00Z"}]}'
+            b'{"results":[{"symbol":"DEMO3","data":{"regularMarketPrice":38,'
+            b'"regularMarketTime":"2026-11-13T20:07:00Z"}}]}'
         )[0].value_decimal
         == 38
     )
@@ -107,8 +111,13 @@ def test_invalid_reference_is_failure_not_today(when: object) -> None:
         b'{"results":[]}',
         b"[]",
         b'{"error":true}',
-        b'{"results":[{"symbol":"DEMO3","regularMarketPrice":NaN}]}',
+        b'{"results":[{"symbol":"DEMO3","data":{"regularMarketPrice":NaN}}]}',
         b'{"results":[1]}',
+        (
+            b'{"results":[{"symbol":"DEMO3","regularMarketPrice":10.5,'
+            b'"regularMarketTime":"2026-11-13T20:07:00Z"}]}'
+        ),
+        b'{"results":[{"symbol":"DEMO3","data":[]}]}',
     ],
 )
 def test_bad_shapes(content: bytes) -> None:
@@ -182,8 +191,8 @@ def test_empty_token_rejected() -> None:
 
 def _raw_body(price: str, time: str = '"2026-11-13T20:07:00Z"') -> bytes:
     return (
-        '{"results":[{"symbol":"DEMO3","currency":"BRL",'
-        f'"regularMarketPrice":{price},"regularMarketTime":{time}}}]}}'
+        '{"results":[{"symbol":"DEMO3","data":{"currency":"BRL",'
+        f'"regularMarketPrice":{price},"regularMarketTime":{time}}}}}]}}'
     ).encode()
 
 
@@ -244,8 +253,8 @@ def test_surrogate_ticker_does_not_break_batch() -> None:
 
 
 def test_duplicate_json_keys_refused() -> None:
-    body = b'{"results":[{"symbol":"DEMO3","regularMarketPrice":1,"regularMarketPrice":2,' + (
-        b'"regularMarketTime":"2026-11-13T20:07:00Z"}]}'
+    body = b'{"results":[{"symbol":"DEMO3","data":{"regularMarketPrice":1,' + (
+        b'"regularMarketPrice":2,"regularMarketTime":"2026-11-13T20:07:00Z"}}]}'
     )
     with pytest.raises(BrapiParseError):
         _parse(body)
@@ -282,8 +291,8 @@ _HUGE_EXPONENTS = ["1e99999999999999999999", "-1e99999999999999999999", "1e-9999
 
 def _item(symbol: str, price: str, extra: str = "") -> bytes:
     return (
-        f'{{"results":[{{"symbol":"{symbol}","regularMarketPrice":{price},'
-        f'"regularMarketTime":"2026-11-13T20:07:00Z"{extra}}}]}}'
+        f'{{"results":[{{"symbol":"{symbol}","data":{{"regularMarketPrice":{price},'
+        f'"regularMarketTime":"2026-11-13T20:07:00Z"{extra}}}}}]}}'
     ).encode()
 
 

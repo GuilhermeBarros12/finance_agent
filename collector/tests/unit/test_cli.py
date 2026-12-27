@@ -44,9 +44,11 @@ def test_doctor_online_usa_transporte_falso_e_nao_vaza_token():
             "results": [
                 {
                     "symbol": request.url.params["symbols"],
-                    "currency": "BRL",
-                    "regularMarketPrice": 10.5,
-                    "regularMarketTime": "2026-11-13T20:07:00.000Z",
+                    "data": {
+                        "currency": "BRL",
+                        "regularMarketPrice": 10.5,
+                        "regularMarketTime": "2026-11-13T20:07:00.000Z",
+                    },
                 }
             ]
         }

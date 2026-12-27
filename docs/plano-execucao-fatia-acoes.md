@@ -133,7 +133,7 @@ Regras de interface (ADR 0002, E8 a E10, E18). Valem para as tarefas T21a a T21f
 | T10 | Base do coletor e normalização | sim | T06 |
 | T11 | Adaptador brapi | sim | T10 |
 | T12 | Adaptador Fundamentus | sim | T07, T10 |
-| T13 | Adaptador de dados abertos da CVM | bloqueada (P-22) | T07, T10, T11 |
+| T13 | Adaptador de dados abertos da CVM | sim | T07, T10, T11 |
 | T14 | Validação por campo | sim | T07, T10 |
 | T15 | Pipeline, CLI e publicação | sim | T09, T11, T14 |
 | T16 | Workflow diário e alerta de idade | não (HUMANO) | T15, T22a |
@@ -359,26 +359,22 @@ Ordem sugerida para a execução autônoma: T02, T03, T05, T06, T07, T08, T10, T
 > Substitui o antigo "Adaptador StatusInvest" (ADR 0003). O StatusInvest bloqueia o coletor.
 
 - **Quem:** agente. **Depende de:** T07, T10, T11.
-- **Bloqueada** até a pendência P-22: confirmar a estrutura real dos arquivos da CVM e registrá-la na seção 4 de `docs/source-methodologies/estrutura-paginas.md`, que hoje é hipótese. Não escreva o parser sobre a hipótese.
-- **Referências:** `docs/adr/0003-segunda-fonte-cvm.md`; `docs/source-methodologies/estrutura-paginas.md`, seções 3 e 4; README 7.1 (números derivados informam entradas e fórmula).
+- **Liberada** em 2026-12-27: a estrutura dos arquivos e as fórmulas foram confirmadas com os dados reais (`docs/source-methodologies/estrutura-paginas.md`, seção 4).
+- **Referências:** `docs/adr/0003-segunda-fonte-cvm.md`; `docs/source-methodologies/estrutura-paginas.md`, seção 4; README 7.1 (números derivados informam entradas e fórmula).
 - **Objetivo:** produzir observações de `price_to_earnings`, `price_to_book` e `roe` calculadas pelo próprio sistema, com `source_id: cvm`. **DY fica fora** desta tarefa.
 - **Passos:**
-  1. Acrescente a fonte `cvm` em `config/sources.yaml` (`base_url: https://dados.cvm.gov.br`, `permission_status: permitida`, `enabled: true`) e marque `statusinvest` como `enabled: false`, com um comentário citando o ADR 0003.
-  2. Mapeie cada ticker do universo para a companhia (código CVM ou CNPJ). Prefira uma tabela revisável em configuração a uma busca automática.
-  3. Baixe os ZIPs de DFP e ITR necessários **uma vez por lote** e guarde-os só durante o lote. Respeite o limite de requisições da fonte.
-  4. Calcule, para cada companhia, com `decimal.Decimal`:
-     - **Lucro dos últimos 12 meses** atribuído aos controladores: o último exercício anual mais o acumulado do ano corrente menos o acumulado do mesmo período do ano anterior.
-     - **Patrimônio líquido** atribuído aos controladores no último balanço.
-     - **Ações em circulação**: total do capital menos ações em tesouraria.
-     - **LPA** e **VPA** = lucro 12 meses / ações; PL / ações.
-  5. Com a cotação da brapi do mesmo lote, calcule **P/L = cotação / LPA** e **P/VP = cotação / VPA** por classe de ação. **ROE = lucro 12 meses / PL**, em percentual. Use a convenção do Fundamentus registrada na seção 3 do documento de estrutura (LPA da companhia, cotação da classe).
-  6. `reference_at` é a data de referência do último balanço usado. `raw_value` guarda as entradas e a fórmula (por exemplo, `lucro_12m=...; acoes=...; cotacao=...`), para que o número seja reproduzível (README 7.1).
-  7. Sem cotação da brapi, sem balanço ou com patrimônio líquido negativo ou zero, a observação vira `missing` com o motivo; nunca zero.
-  8. **Bancos** (ITUB4, BBDC4, BBAS3): se as contas não forem as mesmas, produza `missing` com motivo `plano_contas_financeiro_nao_suportado` e registre a limitação. Não invente mapeamento.
-  9. Em `config/methodologies.yaml`, troque a fonte `statusinvest` por `cvm` nos três indicadores, com a fórmula preenchida do lado da CVM e o veredito ainda `insufficient_metadata` (o lado do Fundamentus continua sem janela confirmada). DY fica só com `fundamentus`.
+  1. Acrescente a fonte `cvm` em `config/sources.yaml` (`base_url: https://dados.cvm.gov.br`, `permission_status: permitida`, `max_requests_per_minute: 6`, `enabled: true`).
+  2. Mapeie cada ticker do universo para o CNPJ da companhia numa tabela revisável em configuração (por exemplo, um campo `cnpj` em `config/universe.yaml`), conferida contra `fca_cia_aberta_valor_mobiliario`. Inclua um campo opcional `share_count_scale` (padrão `1`; `1000` para quem informa ações em milhares, como ITUB4).
+  3. Baixe os ZIPs necessários **uma vez por lote**: o DFP do último ano fechado e o ITR do ano corrente (e o ITR do ano anterior, se o ano corrente ainda não tiver ITR). Leia os CSV de dentro do ZIP em memória, com ISO-8859-1. Respeite o limite de tamanho de resposta do cliente HTTP (a T05 limita o corpo; o ZIP do ITR tem cerca de 30 MB, então o limite precisa ser configurável por fonte, sem desligar a proteção).
+  4. Para cada companhia, siga a seção 4 do documento de estrutura **ao pé da letra**: demonstrações individuais, contas localizadas pela descrição, maior `VERSAO`, acumulado do ano no ITR, escala `MIL`.
+  5. Calcule com `decimal.Decimal`: lucro dos últimos 12 meses, LPA e VPA com o **total** de ações (`QT_ACAO_TOTAL_CAP_INTEGR` × `share_count_scale`), P/L e P/VP com a cotação da brapi do mesmo lote, ROE em percentual.
+  6. **Verificação de sanidade do número de ações:** se a brapi trouxer `marketCap`, compare `marketCap / cotação` com o total de ações. Se a razão sair de 0,5 a 2, não calcule P/L e P/VP daquela companhia: produza `missing` com motivo `numero_de_acoes_inconsistente`. Isso pega a escala errada sem adivinhar.
+  7. `reference_at` é o `DT_REFER` do último ITR (ou DFP) usado, às 00:00 de Brasília. `raw_value` guarda as entradas e a fórmula (por exemplo, `lucro_12m=140421000000; acoes=12888732761; cotacao=41.04; formula=cotacao/(lucro_12m/acoes)`), para que o número seja reproduzível (README 7.1).
+  8. Sem cotação da brapi, sem balanço, sem conta encontrada, ou com patrimônio líquido negativo ou zero: `missing` com o motivo; nunca zero. Conta encontrada mais de uma vez para a mesma descrição: erro de parser para aquela companhia.
+  9. Em `config/methodologies.yaml`, troque a fonte `statusinvest` por `cvm` nos três indicadores, com a fórmula preenchida e `window: ttm`. O veredito pode passar a `comparable` para P/L, P/VP e ROE, porque a seção 4 mostra a mesma metodologia nas duas fontes; registre a evidência. DY fica só com `fundamentus`.
   10. Atualize os testes e fixtures que usam `statusinvest` como segunda fonte para usar `cvm`, sem perder cobertura.
-  11. Fixture sintética: CSVs escritos à mão no formato confirmado na P-22, com uma companhia fictícia, dois anos de DFP e um ITR.
-- **Pronto quando:** testes cobrem: lucro de 12 meses a partir de DFP e ITR; ações em circulação descontando tesouraria; P/L e P/VP por classe com a mesma companhia; ROE; cada caso de `missing` do passo 7 e o caso dos bancos; `raw_value` com entradas e fórmula; nenhum `float` no caminho.
+  11. Fixture sintética: um ZIP montado no teste a partir de CSVs escritos à mão, no formato da seção 4, com uma companhia fictícia (`DEMO3`), um DFP, um ITR com duas versões do mesmo período, contas com códigos diferentes dos da PETR4 e ações em milhares para uma segunda companhia.
+- **Pronto quando:** testes cobrem: lucro de 12 meses a partir de DFP e ITR; maior versão escolhida; conta localizada pela descrição com código diferente; P/L e P/VP por classe com a mesma companhia; ROE; escala `MIL`; `share_count_scale`; a verificação de sanidade do passo 6; cada caso de `missing` do passo 8; `raw_value` com entradas e fórmula; nenhum `float` no caminho.
 
 ### T14 — Validação por campo
 
