@@ -25,6 +25,7 @@ from collector.contracts import METRIC_UNIT, AssetClass, Metric, Observation, So
 from collector.http import FetchError, HttpClient
 from collector.settings import Company, Methodologies, SourceConfig
 from collector.sources.base import CollectResult, RawRecord, utc_now
+from collector.sources.brapi import SOURCE_ID as BRAPI_ID
 from collector.sources.brapi import Quote
 from collector.validation.comparability import BRT
 
@@ -55,6 +56,9 @@ _PROFIT_CODE = re.compile(r"3\.[0-9]{2}")
 _EQUITY_CODE = re.compile(r"2\.0[0-9]")
 _NUMBER = re.compile(r"-?[0-9]{1,18}(\.[0-9]{1,12})?")
 _CENTS = Decimal("0.01")
+_ROUNDING_NOTE = f"arredondamento={_CENTS} half_up"
+# P/L e P/VP dependem da cotação desta outra fonte.
+_PRICED_METRICS = frozenset({Metric.PRICE_TO_EARNINGS, Metric.PRICE_TO_BOOK})
 # Faixa aceita para (marketCap / cotação) / total de ações.
 _MIN_SHARE_RATIO, _MAX_SHARE_RATIO = Decimal("0.5"), Decimal(2)
 
@@ -408,7 +412,7 @@ class CvmAdapter:
             result.failures.extend(self._failure(a, str(exc)) for a in mapped)
             return result
         quotes = self._quotes()
-        collected_at = utc_now()
+        collected_at = self._clock()
         for asset in mapped:
             company = self._companies[asset]
             try:
@@ -531,13 +535,14 @@ class CvmAdapter:
             asset_id=asset,
             asset_class=AssetClass.STOCK,
             metric=metric,
-            raw_value=raw_value,
+            raw_value=f"{raw_value}; {_ROUNDING_NOTE}",
             value_decimal=value,
             unit=METRIC_UNIT[metric],
             reference_at=figures.reference_at,
             collected_at=collected_at,
             source_id=SOURCE_ID,
             source_url=figures.balance.url,
+            upstream_source=BRAPI_ID if metric in _PRICED_METRICS else None,
             methodology_id=self._methodology_id(metric),
             run_id=self._run_id,
             parser_version=PARSER_VERSION,

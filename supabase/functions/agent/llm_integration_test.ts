@@ -168,7 +168,7 @@ Deno.test({
           assertEquals(first.body.intent_source, "llm");
           assertEquals(
             first.body.payload.evidence.validations[0].status,
-            "divergent",
+            "single_source",
           );
 
           const replay = await send({ request_id: r1id, ...msg });

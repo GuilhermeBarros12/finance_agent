@@ -99,7 +99,7 @@ def test_run_dry_run_fixtures_nao_precisa_de_banco():
     code, out, err = _run(["run", "--mode", "fixtures", "--dry-run"], {**BASE, "APP_ENV": "local"})
     report = json.loads(out)
     assert code == 0, err
-    assert report["published"] is False and report["observations_collected"] == 18
+    assert report["published"] is False and report["observations_collected"] == 16
 
 
 def test_run_publicar_sem_url_do_banco_falha_com_mensagem_clara():

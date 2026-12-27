@@ -31,7 +31,7 @@ function sevenStates(): Record<string, unknown> {
   evidence.observations.push(obs('o7', 'ONEA3', 'price_to_book', '0.90'), obs('o8', 'ONEA3', 'quote_price', '-5'))
   const sections = raw.sections as Record<string, unknown>[]
   ;(sections[0].validation_ids as string[]).push('v-single')
-  ;(sections[2].validation_ids as string[]).push('v-na', 'v-inv')
+  ;(sections[3].validation_ids as string[]).push('v-na', 'v-inv')
   return raw
 }
 
@@ -39,7 +39,8 @@ test('renderiza os sete estados de validação, cada um com o texto do selo', ()
   render(<MetricTable payload={payloadOf(sevenStates())} />)
   const labels: [string, string, string][] = [
     ['DEMO3', 'price_to_book', 'Conferido'],
-    ['DEMO3', 'dividend_yield', 'Divergente'],
+    ['DEMO3', 'roe', 'Divergente'],
+    ['DEMO3', 'dividend_yield', 'Fonte única'],
     ['ONEA3', 'price_to_book', 'Fonte única'],
     ['TEST4', 'price_to_earnings', 'Não comparável'],
     ['TEST4', 'roe', 'Sem dado'],
@@ -105,7 +106,7 @@ test('verified: valor do Fundamentus em destaque; o do CVM só ao expandir', () 
 
 test('divergent: os dois valores, a diferença e o limite do servidor, nenhum lado em destaque', () => {
   render(<MetricTable payload={payloadOf(seedPayload())} />)
-  const c = cell('DEMO3', 'dividend_yield')
+  const c = cell('DEMO3', 'roe')
   const a = within(c).getByText('8,50%')
   const b = within(c).getByText('9,10%')
   // Mesmo elemento, mesmas classes: nada de peso, tamanho ou cor diferente entre os lados.
@@ -156,7 +157,7 @@ test('sem aritmética: valores de 30 dígitos passam intactos, inclusive na dife
   ev.validations[1].comparison.delta_abs = '1.00'
   ev.validations[1].comparison.limit = '999999999999999999999999999999.99'
   render(<MetricTable payload={payloadOf(raw)} />)
-  const c = cell('DEMO3', 'dividend_yield')
+  const c = cell('DEMO3', 'roe')
   expect(within(c).getByText(byValue('123.456.789.012.345.678.901.234.567.890,55%'))).toBeTruthy()
   expect(within(c).getByText(byValue('123.456.789.012.345.678.901.234.567.891,55%'))).toBeTruthy()
   expect(within(c).getByText(byValue('999.999.999.999.999.999.999.999.999.999,99 p.p.'))).toBeTruthy()
@@ -167,7 +168,7 @@ test('valor ilegível mostra "valor inválido", nunca NaN nem zero', () => {
   const ev = raw.evidence as { observations: { observation_id: string; value_decimal: string }[] }
   ev.observations.find((o) => o.observation_id === 'o3')!.value_decimal = '8,50%'
   render(<MetricTable payload={payloadOf(raw)} />)
-  const c = cell('DEMO3', 'dividend_yield')
+  const c = cell('DEMO3', 'roe')
   expect(within(c).getByText('valor inválido')).toBeTruthy()
   expect(c.textContent).not.toMatch(/NaN/)
 })
@@ -195,7 +196,7 @@ test('link de fonte: https em domínio conhecido abre em nova aba; outros esquem
   const pvp = cell('DEMO3', 'price_to_book')
   expect(within(pvp).queryByRole('link')).toBeNull()
   expect(within(pvp).getByText('(link indisponível)')).toBeTruthy()
-  const dy = cell('DEMO3', 'dividend_yield')
+  const dy = cell('DEMO3', 'roe')
   const links = within(dy).getAllByRole('link')
   expect(links).toHaveLength(1) // só o do CVM (o4)
   expect(links[0].getAttribute('href')).toBe('https://dados.cvm.gov.br/exemplo/DEMO3')
@@ -210,7 +211,7 @@ test('referência ausente na evidência vira "dado incompleto", sem inventar val
   const ev = raw.evidence as { observations: { observation_id: string }[] }
   ev.observations = ev.observations.filter((o) => o.observation_id !== 'o4')
   render(<MetricTable payload={payloadOf(raw)} />)
-  const c = screen.getByTestId('cell-v-dy')
+  const c = screen.getByTestId('cell-v-div')
   expect(within(c).getByText('Dado incompleto.')).toBeTruthy()
   expect(c.textContent).not.toMatch(/8,50|9,10/)
   // As outras células seguem íntegras.
@@ -220,12 +221,12 @@ test('referência ausente na evidência vira "dado incompleto", sem inventar val
 test('um campo nunca herda a evidência de outro: observação de outro indicador ou ativo é recusada', () => {
   const raw = seedPayload()
   const v = (raw.evidence as { validations: { validation_id: string; observation_ids: string[] }[] }).validations
-  v.find((x) => x.validation_id === 'v-dy')!.observation_ids = ['o3', 'o1'] // o1 é P/VP
+  v.find((x) => x.validation_id === 'v-div')!.observation_ids = ['o3', 'o1'] // o1 é P/VP
   render(<MetricTable payload={payloadOf(raw)} />)
-  expect(within(screen.getByTestId('cell-v-dy')).getByText('Dado incompleto.')).toBeTruthy()
-  // E uma seção de P/VP que aponta para a validação de DY também é recusada.
+  expect(within(screen.getByTestId('cell-v-div')).getByText('Dado incompleto.')).toBeTruthy()
+  // E uma seção de P/VP que aponta para a validação de ROE também é recusada.
   const raw2 = seedPayload()
-  ;(raw2.sections as { validation_ids: string[] }[])[0].validation_ids = ['v-dy']
+  ;(raw2.sections as { validation_ids: string[] }[])[0].validation_ids = ['v-div']
   render(<MetricTable payload={payloadOf(raw2)} />)
   expect(screen.getAllByText('Dado incompleto.').length).toBeGreaterThan(1)
 })
@@ -252,10 +253,10 @@ test('com o bloco estreito (360 px) a tabela vira cartões por ativo, sem <table
   stubBlockWidth(330)
   render(<MetricTable payload={payloadOf(seedPayload())} />)
   expect(screen.queryByRole('table')).toBeNull()
-  expect(within(cell('DEMO3', 'dividend_yield')).getByRole('heading', { level: 4, name: 'DEMO3' })).toBeTruthy()
+  expect(within(cell('DEMO3', 'roe')).getByRole('heading', { level: 4, name: 'DEMO3' })).toBeTruthy()
   // Cartões usam container query (largura do cartão) para decidir duas colunas ou uma.
-  expect(cell('DEMO3', 'dividend_yield').className).toContain('@container')
-  expect(cell('DEMO3', 'dividend_yield').querySelector('ul')!.className).toContain('@min-[32rem]:')
+  expect(cell('DEMO3', 'roe').className).toContain('@container')
+  expect(cell('DEMO3', 'roe').querySelector('ul')!.className).toContain('@min-[32rem]:')
   // Rótulo e valor de diferença/limite empilham no cartão estreito e só ficam lado a lado em cartão largo.
   fireEvent.click(within(cell('DEMO3', 'price_to_book')).getByRole('button', { name: 'Ver as outras fontes' }))
   const dl = cell('DEMO3', 'price_to_book').querySelector('dl')!
@@ -272,10 +273,10 @@ test('a tabela só aparece quando o bloco tem a largura mínima (TABLE_MIN_WIDTH
   first.unmount()
   stubBlockWidth(TABLE_MIN_WIDTH)
   render(<MetricTable payload={payloadOf(seedPayload())} />)
-  expect(screen.getAllByRole('table').length).toBe(2)
+  expect(screen.getAllByRole('table').length).toBe(3)
   // Na tabela o conteúdo define a largura das colunas: nada de container (conteúdo isolado
   // colapsaria a coluna) e as duas colunas de valores são fixas.
-  const row = cell('DEMO3', 'dividend_yield')
+  const row = cell('DEMO3', 'roe')
   expect(row.outerHTML).not.toContain('@container')
   expect(row.querySelector('ul')!.className).toContain('grid-cols-[repeat(2,minmax(0,1fr))]')
   expect(row.querySelector('ul')!.className).not.toContain('@min-')
@@ -284,7 +285,7 @@ test('a tabela só aparece quando o bloco tem a largura mínima (TABLE_MIN_WIDTH
 test('a 768 px ou mais é uma tabela com cabeçalhos de coluna e de linha', () => {
   render(<MetricTable payload={payloadOf(seedPayload())} />)
   const tables = screen.getAllByRole('table')
-  expect(tables).toHaveLength(2) // P/VP e Dividend yield
+  expect(tables).toHaveLength(3) // P/VP, ROE e Dividend yield
   expect(within(tables[1]).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Ativo', 'Estado', 'Valor e fonte'])
   expect(within(tables[1]).getByRole('rowheader', { name: 'DEMO3' })).toBeTruthy()
 })
@@ -312,10 +313,10 @@ test('reflow: valor longo quebra em qualquer ponto; as caixas podem encolher (WC
   expect(longValues.some((el) => el.lastElementChild!.textContent === '5%')).toBe(true)
   expect(longValues.some((el) => /p\.p\.$/.test(el.lastElementChild!.textContent ?? ''))).toBe(true)
   // Itens de lista/grade com valor precisam poder encolher.
-  const items = within(cell('DEMO3', 'dividend_yield')).getAllByRole('listitem')
+  const items = within(cell('DEMO3', 'roe')).getAllByRole('listitem')
   expect(items.length).toBe(2)
   for (const li of items) expect(li.className).toContain('min-w-0')
-  for (const ul of cell('DEMO3', 'dividend_yield').querySelectorAll('ul')) expect(ul.className).toMatch(/minmax\(0,1fr\)/)
+  for (const ul of cell('DEMO3', 'roe').querySelectorAll('ul')) expect(ul.className).toMatch(/minmax\(0,1fr\)/)
 })
 
 test('legibilidade: valores curtos, tickers, selos e fontes não quebram; anywhere só em texto que pode ser longo', () => {

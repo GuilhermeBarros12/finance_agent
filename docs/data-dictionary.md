@@ -207,4 +207,4 @@ O cliente administrativo só é usado depois de autenticar o JWT, conferir `allo
 
 ## Dados de exemplo
 
-`supabase/seed.sql`: ativos `DEMO3` e `TEST4`, três fontes, um snapshot publicado com `price_to_book` de DEMO3 `verified`, `dividend_yield` de DEMO3 `divergent`, `price_to_earnings` de TEST4 `incomparable` e `roe` de TEST4 `missing`.
+`supabase/seed.sql`: ativos `DEMO3` e `TEST4`, quatro fontes (`statusinvest` só para o link de consulta), um snapshot publicado com `price_to_book` de DEMO3 `verified`, `roe` de DEMO3 `divergent`, `dividend_yield` de DEMO3 `single_source`, `price_to_earnings` de TEST4 `incomparable` e `roe` de TEST4 `missing`.

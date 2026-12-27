@@ -58,7 +58,7 @@ export function val(
 
 const cmp = (delta: string, limit: string) => ({ delta_abs: delta, limit, atol: '0.20', rtol: '0', tolerance_version: 'seed-1' })
 
-// O payload do seed: DEMO3 P/VP verified, DEMO3 DY divergent, TEST4 P/L incomparable, TEST4 ROE missing.
+// O payload do seed: DEMO3 P/VP verified, DEMO3 ROE divergent, DEMO3 DY single_source (só o Fundamentus), TEST4 P/L incomparable, TEST4 ROE missing.
 export function seedPayload(): Record<string, unknown> {
   return {
     content_version: 1,
@@ -68,23 +68,26 @@ export function seedPayload(): Record<string, unknown> {
     manifest: { assets_total: 12, assets_updated: 11 },
     sections: [
       { kind: 'metric_table', metric: 'price_to_book', validation_ids: ['v-pvp'] },
+      { kind: 'metric_table', metric: 'roe', validation_ids: ['v-div'] },
       { kind: 'metric_table', metric: 'dividend_yield', validation_ids: ['v-dy'] },
       { kind: 'limitation', validation_ids: ['v-pl', 'v-roe'] },
     ],
     evidence: {
       validations: [
         val('v-pvp', 'DEMO3', 'price_to_book', 'verified', ['o1', 'o2'], { selected_observation_id: 'o1', comparison: cmp('0.01', '0.0302') }),
-        val('v-dy', 'DEMO3', 'dividend_yield', 'divergent', ['o3', 'o4'], { comparison: cmp('0.60', '0.20'), reason: 'Diferença acima da tolerância' }),
+        val('v-div', 'DEMO3', 'roe', 'divergent', ['o3', 'o4'], { comparison: cmp('0.60', '0.20'), reason: 'Diferença acima da tolerância' }),
         val('v-pl', 'TEST4', 'price_to_earnings', 'incomparable', ['o5', 'o6'], { reason: 'Datas-base diferentes entre as fontes' }),
         val('v-roe', 'TEST4', 'roe', 'missing', [], { freshness: 'unknown_reference_date', reason: 'Nenhuma fonte trouxe o campo' }),
+        val('v-dy', 'DEMO3', 'dividend_yield', 'single_source', ['o11']),
       ],
       observations: [
         obs('o1', 'DEMO3', 'price_to_book', '1.50'),
         obs('o2', 'DEMO3', 'price_to_book', '1.51', 'cvm', { collected_at: '2026-09-18T20:02:00+00:00' }),
-        obs('o3', 'DEMO3', 'dividend_yield', '8.50'),
-        obs('o4', 'DEMO3', 'dividend_yield', '9.10', 'cvm', { collected_at: '2026-09-18T20:02:00+00:00' }),
+        obs('o3', 'DEMO3', 'roe', '8.50'),
+        obs('o4', 'DEMO3', 'roe', '9.10', 'cvm', { collected_at: '2026-09-18T20:02:00+00:00' }),
         obs('o5', 'TEST4', 'price_to_earnings', '12.0'),
         obs('o6', 'TEST4', 'price_to_earnings', '9.8', 'cvm', { reference_at: '2026-06-30' }),
+        obs('o11', 'DEMO3', 'dividend_yield', '6.40'),
       ],
     },
     warnings: [{ code: 'PARTIAL_COVERAGE', message: 'texto do servidor que não deve aparecer' }],

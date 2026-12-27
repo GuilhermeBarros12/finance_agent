@@ -71,7 +71,7 @@ for (const size of SIZES) {
         await page.evaluate(() => window.scrollTo(0, 0))
         await shot('chat')
         // Os quatro estados (conferido, divergente, não comparável, sem dado) na mesma imagem.
-        for (const id of ['cell-DEMO3-price_to_book', 'cell-DEMO3-dividend_yield', 'cell-TEST4-price_to_earnings', 'cell-TEST4-roe']) {
+        for (const id of ['cell-DEMO3-price_to_book', 'cell-DEMO3-roe', 'cell-TEST4-price_to_earnings', 'cell-TEST4-roe']) {
           await expect(page.getByTestId(id)).toBeVisible()
         }
         await shot('tabela-estados', { fullPage: true })

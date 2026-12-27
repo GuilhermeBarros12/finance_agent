@@ -252,8 +252,7 @@ class BrapiAdapter(SourceAdapter):
         reference_at = _parse_reference(market.get(TIME_FIELD))
         if reference_at > raw.fetched_at + _MAX_FUTURE_SKEW:
             raise BrapiParseError(f"{TIME_FIELD} no futuro")
-        self.quotes[raw.asset_id] = Quote(price, _parse_market_cap(market.get(MARKET_CAP_FIELD)))
-        return [
+        observations = [
             Observation(
                 observation_id=f"{self._run_id}:{SOURCE_ID}:{raw.asset_id}:{Metric.QUOTE_PRICE.value}",
                 asset_id=raw.asset_id,
@@ -273,6 +272,9 @@ class BrapiAdapter(SourceAdapter):
                 raw_content_hash=raw.content_hash,
             )
         ]
+        # Só depois de a observação existir: cotação recusada pelo contrato não é entregue.
+        self.quotes[raw.asset_id] = Quote(price, _parse_market_cap(market.get(MARKET_CAP_FIELD)))
+        return observations
 
     def collect(self, assets: Sequence[str]) -> CollectResult:
         """Busca e interpreta; falha de um ativo não derruba os demais."""

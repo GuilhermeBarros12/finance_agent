@@ -66,6 +66,8 @@ class FakeIndicatorSource:
                 )
                 continue
             for metric in INDICATORS:
+                if self.source_id == "cvm" and metric is Metric.DIVIDEND_YIELD:
+                    continue  # a CVM não produz DY (ADR 0003)
                 result.observations.append(self._obs(asset, metric))
         return result
 
@@ -97,7 +99,7 @@ def comparable_methodologies(base: Methodologies) -> Methodologies:
     """Metodologias em que as duas fontes falsas são comparáveis (só para os testes)."""
     data = base.model_dump(mode="json")
     for name, metric in data["metrics"].items():
-        if name == "quote_price":
+        if name in ("quote_price", "dividend_yield"):
             continue
         metric["verdict"] = "comparable"
         for source in ("fundamentus", "cvm"):

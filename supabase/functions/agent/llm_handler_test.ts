@@ -41,9 +41,9 @@ const GROQ: LlmConfig = {
 const GOOD = JSON.stringify({
   intent: "compare",
   asset_ids: ["DEMO3"],
-  metrics: ["price_to_book", "dividend_yield"],
+  metrics: ["price_to_book", "roe"],
 });
-const MESSAGE = "compare o P/VP e o dividend yield de DEMO3";
+const MESSAGE = "compare o P/VP e o ROE de DEMO3";
 
 function setup(
   replies: FakeReply[],
@@ -97,11 +97,11 @@ Deno.test("só message: o LLM classifica e a resposta vem do snapshot (determin�
   assertEquals(provider.calls.length, 1);
   assertEquals(quota.used, 1);
   // Mesmo resultado do modo manual: validações do banco, divergência não resolvida.
-  const dy = b.payload.evidence.validations.find((v: Json) =>
-    v.metric === "dividend_yield"
+  const roe = b.payload.evidence.validations.find((v: Json) =>
+    v.metric === "roe"
   );
-  assertEquals(dy.status, "divergent");
-  assertEquals(dy.selected_observation_id, null);
+  assertEquals(roe.status, "divergent");
+  assertEquals(roe.selected_observation_id, null);
   // O texto digitado vira a mensagem do usuário; nada do LLM é gravado como texto.
   assertEquals(w.messages.length, 2);
   assertEquals(w.messages[0].content, MESSAGE);

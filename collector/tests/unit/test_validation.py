@@ -86,7 +86,7 @@ def _methodologies(verdict: str = "comparable", *, window_b: str = "ttm") -> Met
     """Metodologia de TESTE (não a real): veredito configurável para os quatro indicadores."""
     data = yaml.safe_load(DEFAULT_METHODOLOGIES_PATH.read_text(encoding="utf-8"))
     data = copy.deepcopy(data)
-    for name in ("price_to_book", "price_to_earnings", "dividend_yield", "roe"):
+    for name in ("price_to_book", "price_to_earnings", "roe"):
         data["metrics"][name]["verdict"] = verdict
         for source, window in (("fundamentus", "ttm"), ("cvm", window_b)):
             data["metrics"][name]["sources"][source] = {
@@ -324,24 +324,24 @@ def test_verified_seleciona_fundamentus():
 def test_divergent_nao_escolhe_lado_nem_media():
     v = _run(
         [
-            _obs("fundamentus", "8.50", metric=Metric.DIVIDEND_YIELD),
-            _obs("cvm", "9.10", metric=Metric.DIVIDEND_YIELD),
+            _obs("fundamentus", "8.50", metric=Metric.ROE),
+            _obs("cvm", "9.10", metric=Metric.ROE),
         ],
-        metric=Metric.DIVIDEND_YIELD,
+        metric=Metric.ROE,
     ).validation
     assert v.status is ValidationStatus.DIVERGENT
     assert v.selected_observation_id is None
     assert v.comparison is not None and v.comparison.delta_abs > v.comparison.limit
-    assert v.comparison.delta_abs == D("0.60") and v.comparison.limit == D("0.20")
+    assert v.comparison.delta_abs == D("0.60") and v.comparison.limit == D("0.50")
 
 
 def test_fronteira_no_motor_e_verified():
     v = _run(
         [
-            _obs("fundamentus", "1.00", metric=Metric.DIVIDEND_YIELD),
-            _obs("cvm", "1.20", metric=Metric.DIVIDEND_YIELD),
+            _obs("fundamentus", "1.00", metric=Metric.ROE),
+            _obs("cvm", "1.50", metric=Metric.ROE),
         ],
-        metric=Metric.DIVIDEND_YIELD,
+        metric=Metric.ROE,
     ).validation
     assert v.status is ValidationStatus.VERIFIED
     assert v.comparison.delta_abs == v.comparison.limit
@@ -440,8 +440,8 @@ def test_snapshot_com_calibragem_ligada_nao_gera_selo():
     obs = [
         _obs("fundamentus", "1.00"),
         _obs("cvm", "1.00"),
-        _obs("fundamentus", "5.00", metric=Metric.DIVIDEND_YIELD),
-        _obs("cvm", "9.00", metric=Metric.DIVIDEND_YIELD),
+        _obs("fundamentus", "5.00", metric=Metric.ROE),
+        _obs("cvm", "9.00", metric=Metric.ROE),
     ]
     results = validate_snapshot(
         ["AAAA3"],
@@ -465,9 +465,9 @@ def test_ativo_com_uma_metrica_boa_e_outra_ruim():
     obs = [
         _obs("fundamentus", "1.00"),
         _obs("cvm", "1.01"),  # P/VP concorda
-        _obs("fundamentus", "8.50", metric=Metric.DIVIDEND_YIELD),
-        _obs("cvm", "9.10", metric=Metric.DIVIDEND_YIELD),  # DY diverge
-        _obs("fundamentus", "12.0", metric=Metric.ROE),  # ROE só uma fonte
+        _obs("fundamentus", "8.50", metric=Metric.ROE),
+        _obs("cvm", "9.10", metric=Metric.ROE),  # ROE diverge
+        _obs("fundamentus", "12.0", metric=Metric.DIVIDEND_YIELD),  # DY só uma fonte
     ]
     results = validate_snapshot(
         ["AAAA3"],
@@ -479,8 +479,8 @@ def test_ativo_com_uma_metrica_boa_e_outra_ruim():
     )
     by = {r.validation.metric: r.validation for r in results}
     assert by[Metric.PRICE_TO_BOOK].status is ValidationStatus.VERIFIED
-    assert by[Metric.DIVIDEND_YIELD].status is ValidationStatus.DIVERGENT
-    assert by[Metric.ROE].status is ValidationStatus.SINGLE_SOURCE
+    assert by[Metric.ROE].status is ValidationStatus.DIVERGENT
+    assert by[Metric.DIVIDEND_YIELD].status is ValidationStatus.SINGLE_SOURCE
     assert by[Metric.PRICE_TO_EARNINGS].status is ValidationStatus.MISSING
     assert by[Metric.QUOTE_PRICE].status is ValidationStatus.MISSING
 

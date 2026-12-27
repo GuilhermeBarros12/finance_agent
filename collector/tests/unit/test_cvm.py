@@ -230,8 +230,11 @@ def test_observacao_traz_data_base_fonte_entradas_e_formula():
     assert pl.raw_value == (
         "lucro_12m=1200000; acoes=100000; cotacao=24; formula=cotacao/(lucro_12m/acoes); "
         "lucro_dfp=1000000; lucro_itr_atual=900000; lucro_itr_anterior=700000; "
-        "dfp=2025-12-31 v1; itr=2026-09-30 v2"
+        "dfp=2025-12-31 v1; itr=2026-09-30 v2; arredondamento=0.01 half_up"
     )
+    assert pl.upstream_source == obs(result, "DEMO3", PB).upstream_source == "brapi"
+    assert obs(result, "DEMO3", ROE).upstream_source is None
+    assert pl.collected_at == NOW
     assert "patrimonio_liquido=5000000; acoes=100000" in obs(result, "DEMO3", PB).raw_value
     roe = obs(result, "DEMO3", ROE)
     assert roe.unit is Unit.PERCENT

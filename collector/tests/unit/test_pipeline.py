@@ -145,12 +145,13 @@ def test_calibragem_publica_as_duas_fontes_como_incomparable():
     )
     staged = store.staged
     assert staged is not None
-    # P-17: nada fica de fora; 4 ativos x 4 indicadores x 2 fontes chegam ao staging.
+    # P-17: nada fica de fora; 4 ativos x (4 da fundamentus + 3 da cvm) chegam ao staging.
     assert report.observations_unpublished == 0
     assert {o.source_id for o in staged.observations} == {"fundamentus", "cvm"}
-    assert len(staged.observations) == 32
-    compared = [v for v in staged.validations if v.observation_ids]
-    assert len(compared) == 16
+    assert len(staged.observations) == 28
+    assert report.statuses["single_source"] == 4  # DY, só na fundamentus
+    compared = [v for v in staged.validations if len(v.observation_ids) == 2]
+    assert len(compared) == 12
     assert all(v.status.value == "incomparable" for v in compared)
     assert all(v.comparison is not None and v.selected_observation_id is None for v in compared)
     assert report.statuses.get("verified", 0) == 0 and report.statuses.get("divergent", 0) == 0
@@ -170,7 +171,7 @@ def test_sem_calibragem_as_duas_observacoes_sao_publicadas():
     sources = [_src("fundamentus"), _src("cvm", offset=Decimal(5))]
     report = _pipeline(sources, store, settings=settings, tolerances=tol).run(RunOptions())
     assert report.observations_unpublished == 0
-    assert report.statuses["divergent"] == 16 and len(store.staged.observations) == 32
+    assert report.statuses["divergent"] == 12 and len(store.staged.observations) == 28
 
 
 def test_ativo_fora_do_universo_e_descartado_como_falha():

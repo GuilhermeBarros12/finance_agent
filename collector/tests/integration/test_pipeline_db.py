@@ -161,7 +161,7 @@ def test_staging_e_confirmado_antes_da_rpc(db):
     sources = [("fundamentus", {}), ("cvm", {})]
     _pipeline(db, sources, store=store).run(RunOptions())
     assert store.seen["runs"] == 1
-    assert store.seen["observations"] == 32 and store.seen["validations"] == 20
+    assert store.seen["observations"] == 28 and store.seen["validations"] == 20
 
 
 def test_falha_de_um_ativo_aparece_no_manifesto_e_nao_e_preenchida(db):
@@ -244,22 +244,22 @@ def test_calibragem_publica_as_duas_fontes_e_a_comparacao_no_banco(db):
             "where o.snapshot_id = %s and s.code = 'cvm'",
             snap,
         )
-        == 16
+        == 12
     )
     assert (
         db.one(
             "select count(*) from public.observations where snapshot_id = %s and source_id is not null",
             snap,
         )
-        == 32
+        == 28
     )
     rows = db.rows(
         "select status, reason, selected_observation_id, cardinality(observation_ids), "
         "delta_abs, limit_value, atol, rtol, tolerance_version "
-        "from public.field_validations where snapshot_id = %s and status <> 'missing'",
+        "from public.field_validations where snapshot_id = %s and status not in ('missing', 'single_source')",
         snap,
     )
-    assert len(rows) == 16
+    assert len(rows) == 12
     for status, reason, selected, count, delta, limit, atol, rtol, version in rows:
         assert status == "incomparable" and reason.startswith("uncalibrated")
         assert selected is None and count == 2
@@ -279,9 +279,9 @@ def test_sem_calibragem_verified_e_divergent_chegam_ao_banco(db):
             snap,
         )
     )
-    # pb, pl e roe ficam dentro da tolerância; o dividend_yield (atol 0,20, offset 0,01) também
-    assert counts == {"verified": 16, "missing": 4}
-    assert db.one("select count(*) from public.observations where snapshot_id = %s", snap) == 32
+    # pb, pl e roe ficam dentro da tolerância; o dividend_yield só tem a fundamentus
+    assert counts == {"verified": 12, "single_source": 4, "missing": 4}
+    assert db.one("select count(*) from public.observations where snapshot_id = %s", snap) == 28
     sources = [("fundamentus", {}), ("cvm", {"offset": Decimal(5)})]
     _pipeline(db, sources, settings=_comparable_settings(), tolerances=tol).run(
         RunOptions(force=True)
@@ -292,7 +292,7 @@ def test_sem_calibragem_verified_e_divergent_chegam_ao_banco(db):
             db.active(),
         )
     )
-    assert counts == {"divergent": 16, "missing": 4}
+    assert counts == {"divergent": 12, "single_source": 4, "missing": 4}
 
 
 def test_excecao_com_string_de_conexao_nao_vaza_nos_logs(db):

@@ -63,11 +63,6 @@
           "value": "12.35",
           "reference_date": "2026-11-13"
         },
-        "dividend_yield": {
-          "raw": "6,15%",
-          "value": "6.15",
-          "reference_date": "2026-11-13"
-        },
         "roe": {
           "raw": "15,10%",
           "value": "15.10",
@@ -83,11 +78,6 @@
         "price_to_earnings": {
           "raw": "8,45",
           "value": "8.45",
-          "reference_date": "2026-11-13"
-        },
-        "dividend_yield": {
-          "raw": "4,05%",
-          "value": "4.05",
           "reference_date": "2026-11-13"
         },
         "roe": {
