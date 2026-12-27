@@ -2,6 +2,7 @@
 
 import io
 import json
+from pathlib import Path
 
 import httpx
 import pytest
@@ -13,6 +14,13 @@ from collector.settings import SettingsError
 BASE = {"SCRAPER_CONTACT": "t@example.test"}
 SECRET = "postgresql://collector_ingest:senha-secreta-123@127.0.0.1:54322/postgres"
 TOKEN = "tok-SECRETO-9f3a"
+# a fixture sintética com um ticker do universo no lugar de DEMO3
+FUNDAMENTUS_PAGE = (
+    (Path(__file__).resolve().parents[1] / "fixtures" / "fundamentus" / "resultado.html")
+    .read_text(encoding="utf-8")
+    .replace("DEMO3", "PETR4")
+    .encode("utf-8")
+)
 
 
 def _run(argv, env, transport=None):
@@ -40,6 +48,8 @@ def test_doctor_online_usa_transporte_falso_e_nao_vaza_token():
 
     def handler(request: httpx.Request) -> httpx.Response:
         seen.append(request.url.host)
+        if request.url.host == "www.fundamentus.com.br":
+            return httpx.Response(200, content=FUNDAMENTUS_PAGE)
         body = {
             "results": [
                 {
@@ -56,8 +66,9 @@ def test_doctor_online_usa_transporte_falso_e_nao_vaza_token():
 
     env = {**BASE, "BRAPI_TOKEN": TOKEN}
     code, out, err = _run(["doctor", "--online"], env, httpx.MockTransport(handler))
-    assert code == 0 and json.loads(out)["checks"]["brapi"] == "ok"
-    assert seen == ["brapi.dev"]
+    checks = json.loads(out)["checks"]
+    assert code == 0 and checks["brapi"] == "ok" and checks["fundamentus"] == "ok"
+    assert seen == ["brapi.dev", "www.fundamentus.com.br"]
     assert TOKEN not in out + err
 
 

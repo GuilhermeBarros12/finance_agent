@@ -2,8 +2,9 @@
 
 Tudo sai de arquivos escritos à mão em `collector/tests/fixtures/pipeline/`, com tickers
 inventados (DEMO3, TEST4). A brapi passa pelo adaptador real (T11) sobre um
-`httpx.MockTransport`, então nenhuma rede é usada; Fundamentus e StatusInvest ainda não têm
-adaptador (T12 e T13), por isso os indicadores vêm de `FixtureIndicatorAdapter`.
+`httpx.MockTransport`, então nenhuma rede é usada. Os indicadores vêm de
+`FixtureIndicatorAdapter`, para duas fontes com data-base e valores controlados; o adaptador
+real do Fundamentus (T12) tem fixtures e testes próprios.
 
 Este módulo não é um scraper: não escreve parser de nenhuma página.
 """
