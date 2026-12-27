@@ -19,7 +19,7 @@ Sem acesso para `anon` e `authenticated`: sem grant e sem política. A leitura p
 | `created_at` | timestamptz | |
 
 ### `data_sources`
-`id` uuid pk; `code` text único (`fundamentus`, `statusinvest`, `brapi`); `display_name`; `base_url` (http/https, sem credenciais); `enabled`; `created_at`.
+`id` uuid pk; `code` text único (`fundamentus`, `cvm`, `brapi`; `statusinvest` não é coletada e serve só ao link de consulta manual). A publicação recusa observação de fonte sem linha aqui; `display_name`; `base_url` (http/https, sem credenciais); `enabled`; `created_at`.
 
 ### `collection_runs`
 `id` uuid pk; `started_at`; `finished_at` (nulo, não anterior a `started_at`); `status` (`running`, `succeeded`, `partial`, `failed`); `parser_versions` jsonb; `summary` jsonb (resumo sem segredos); `created_at`.
@@ -79,7 +79,7 @@ Estado de validação de um campo de um ativo num snapshot (README 7.5). `unique
 | `observation_ids` | uuid[] | Observações usadas na comparação. |
 | `delta_abs`, `limit_value`, `atol`, `rtol` | numeric, nulos | Obrigatórios (e não negativos) em `verified` e `divergent`. Em `incomparable` são opcionais, mas tudo ou nada, junto com `tolerance_version`: o modo de calibragem grava aqui a comparação calculada com a tolerância ainda não calibrada (P-17, migration `20261116000003_calibration_comparison.sql`). Nulos nos demais estados. A mesma regra vale em `staging_validations`. |
 | `tolerance_version` | text, nulo | Obrigatório com os campos acima. |
-| `reason` | text, nulo | Texto livre. Em campo `missing`, o coletor grava o código declarado pela fonte: `zero_marcador_fundamentus` (P/L, P/VP ou ROE `0,00`), `traco_fundamentus` (`-`), `ausente_fundamentus` (célula vazia ou `N/A`), `sem_negociacao_fundamentus` (cotação zero) ou `valor_ilegivel_fundamentus`; se o ativo também teve falha de coleta, o texto continua com `; falha de coleta em: <fontes>`. |
+| `reason` | text, nulo | Texto livre. Em campo `missing`, o coletor grava o código declarado pela fonte: `zero_marcador_fundamentus` (P/L, P/VP ou ROE `0,00`), `traco_fundamentus` (`-`), `ausente_fundamentus` (célula vazia ou `N/A`), `sem_negociacao_fundamentus` (cotação zero) ou `valor_ilegivel_fundamentus`; se o ativo também teve falha de coleta, o texto continua com `; falha de coleta em: <fontes>`. A fonte `cvm` (P/L, P/VP e ROE) grava: `sem_cnpj_cvm` (ticker sem CNPJ em `config/universe.yaml`), `sem_balanco_cvm` (sem DFP), `balanco_anual_desatualizado_cvm` (falta o DFP do exercício anterior ao do ITR), `conta_nao_encontrada_cvm`, `numero_de_acoes_ausente_cvm`, `numero_de_acoes_inconsistente` (diverge do valor de mercado da brapi), `sem_cotacao_brapi`, `patrimonio_liquido_nao_positivo` (P/VP e ROE), `lucro_12m_zero` (P/L) e `erro_parser_cvm`. |
 | `created_at` | timestamptz | |
 
 ### `active_snapshot`

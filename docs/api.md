@@ -173,7 +173,7 @@ curl -X POST "$SUPABASE_URL/functions/v1/agent" \
   --data '{ "request_id": "7f51ed30-9fd4-48fd-9a19-060f8197cda2", "conversation_id": "c1000000-0000-4000-8000-000000000001", "message": "dividend yield de DEMO3" }'
 ```
 
-Com o seed local, o resultado traz `dividend_yield` de `DEMO3` como `divergent`, com os valores `"8.50"` (fundamentus) e `"9.10"` (statusinvest) e `selected_observation_id: null`.
+Com o seed local, o resultado traz `dividend_yield` de `DEMO3` como `divergent`, com os valores `"8.50"` (fundamentus) e `"9.10"` (cvm) e `selected_observation_id: null`.
 
 ## GET /catalog (T18b)
 

@@ -28,6 +28,17 @@ Coletor --(papel collector_ingest)--> staging_* --publish_snapshot--> snapshots 
 - O coletor (T15) é o módulo `collector.pipeline`, chamado por `python -m collector.cli`. Ordem: valida a configuração, cria `run_id` e a data lógica em `America/Sao_Paulo`, recusa se `collector_batch_done_on(dia)` for verdadeiro (salvo `--force`), coleta cada fonte registrada, valida por campo (T14), grava `collection_runs` e `staging_*` e CONFIRMA, e só então chama `publish_snapshot` em outra transação (repetida em `40P01`/`55P03`). Observação que o motor lista em `unpublished_observation_ids` nunca vai ao staging. Se a RPC recusar, o snapshot ativo não muda e a execução fica `running`. O modo `fixtures` usa dados sintéticos de `collector/tests/fixtures/pipeline/` e só publica com `APP_ENV=local`.
 - A RPC não é exposta por HTTP: `anon`, `authenticated` e `service_role` não têm `execute`, então não há entrada em `docs/api.md`. A chamada é direta no Postgres, pelo coletor.
 
+## Fontes do coletor (T11 a T13)
+
+```text
+brapi        --> quote_price, por ativo ---------.  (cotação e marketCap do mesmo lote)
+Fundamentus  --> P/L, P/VP, DY, ROE (uma página)  |
+CVM          --> ZIPs de DFP e ITR --> cálculo <--'  --> P/L, P/VP, ROE
+```
+
+- A CVM é o único adaptador que depende de outro: o `cli` o coloca por último e lhe entrega as cotações da instância da brapi daquele lote. Sem cotação não há P/L nem P/VP; o ROE continua.
+- O mapa ticker -> CNPJ e a escala do número de ações ficam em `config/universe.yaml`.
+
 ## Função do agente (T18)
 
 ```text

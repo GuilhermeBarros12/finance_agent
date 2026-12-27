@@ -14,6 +14,7 @@ Quando resolver um item, marque a caixa e, se ele liberar uma tarefa, mude o est
 ## Seguram o uso com dados reais
 
 - [ ] **P-04 — Metodologia dos indicadores.** Parcialmente resolvida em 2026-12-27: P/L, P/VP e ROE do Fundamentus seguem a mesma fórmula da CVM (12 meses, demonstrações individuais, total de ações; seção 4 de `docs/source-methodologies/estrutura-paginas.md`). Falta o DY: Fundamentus, StatusInvest e um terceiro site deram 9,53%, 12,43% e 7,8% para PETR4, o que indica janelas diferentes.
+- [ ] **P-23 — Fundamentus sem data-base impede a comparação.** Achado na T13: a T14 (conforme README 7.3 e 6.4) só compara duas observações com data-base conhecida e igual, e a tabela do Fundamentus não informa data. Assim, P/L, P/VP e ROE saem sempre `incomparable` com `reference_date_unknown`, mesmo com o veredito `comparable`, e sem números de comparação para a calibragem (T17). Decidir se a regra muda para essas fontes (por exemplo, aceitar a data de um lado só, com aviso) ou se o Fundamentus passa a ter data-base de outra origem.
 - [ ] **P-05 — Parte hospedada.** Criar o projeto Supabase, configurar o Google OAuth, cadastrar segredos, publicar funções e frontend (T22a, T22b), ligar a coleta diária (T16), calibrar as tolerâncias (T17), avaliar o modelo (T20) e fazer a conferência manual (T24).
 
 ## Revisão e aceite
