@@ -13,12 +13,14 @@ sources:
     max_requests_per_minute: 2
     enabled: true
 
+  # Desabilitado em 2026-12-27: responde 403 com desafio do Cloudflare ao GitHub Actions.
+  # Substituído pelos dados abertos da CVM (docs/adr/0003-segunda-fonte-cvm.md, tarefa T13).
   - id: statusinvest
     base_url: https://statusinvest.com.br
     permission_status: indefinida
-    reviewed_at: "2026-11-14"
+    reviewed_at: "2026-12-27"
     max_requests_per_minute: 2
-    enabled: true
+    enabled: false
 
   - id: brapi
     base_url: https://brapi.dev

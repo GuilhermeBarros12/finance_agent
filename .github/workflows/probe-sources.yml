@@ -44,6 +44,7 @@ jobs:
           probe "Fundamentus" "https://www.fundamentus.com.br/resultado.php"
           probe "StatusInvest" "https://statusinvest.com.br/acoes/petr4"
           probe "brapi (sem token)" "https://brapi.dev/api/v2/stocks/quote?symbols=PETR4"
+          probe "CVM (dados abertos ITR)" "https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/ITR/DADOS/"
           {
             echo
             echo "Leitura: \`200\` sem desafio indica que o coletor consegue ler a página a partir do GitHub Actions."
@@ -51,3 +52,26 @@ jobs:
             echo "\`docs/pendencias.md\` (P-02) e decida a P-03."
             echo "A brapi é consultada sem token, então \`401\` é resposta esperada e significa que o host está acessível."
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # Pendência P-16: mostra só a ESTRUTURA da resposta da brapi (nomes e tipos dos
+      # campos), sem nenhum valor. PETR4 é um ticker de teste que dispensa token.
+      - name: Estrutura da resposta da brapi
+        run: |
+          body=$(mktemp)
+          curl -sS --max-time 30 -o "$body" "https://brapi.dev/api/v2/stocks/quote?symbols=PETR4" || true
+          {
+            echo
+            echo "## Estrutura da resposta da brapi (P-16)"
+            echo
+            echo "Só nomes e tipos dos campos; nenhum valor é mostrado."
+            echo
+            echo '```text'
+            if jq -e . "$body" >/dev/null 2>&1; then
+              jq -r 'paths(scalars) as $p | "\($p | map(tostring) | join(".")) : \(getpath($p) | type)"' "$body" \
+                | sed -E 's/\.[0-9]+(\.| :)/.[]\1/g' | sort -u | sed -n '1,80p'
+            else
+              echo "A resposta não é JSON."
+            fi
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          rm -f "$body"

@@ -28,8 +28,8 @@ Quem muda o estado: o orquestrador marca `em andamento`, `concluída` e `bloquea
 | T09 | RPC de publicação e papel dedicado | T08 | concluída | [#15](https://github.com/GuilhermeBarros12/finance_agent/pull/15) |
 | T10 | Base do coletor e normalização | T06 | concluída | [#14](https://github.com/GuilhermeBarros12/finance_agent/pull/14) |
 | T11 | Adaptador brapi | T10 | concluída | [#16](https://github.com/GuilhermeBarros12/finance_agent/pull/16) |
-| T12 | Adaptador Fundamentus | T07, T10 | bloqueada (P-01) | |
-| T13 | Adaptador StatusInvest | T07, T10 | bloqueada (P-01) | |
+| T12 | Adaptador Fundamentus | T07, T10 | pendente | |
+| T13 | Adaptador de dados abertos da CVM | T07, T10, T11 | bloqueada (P-22) | |
 | T14 | Validação por campo | T07, T10 | concluída | [#17](https://github.com/GuilhermeBarros12/finance_agent/pull/17) |
 | T15 | Pipeline, CLI e publicação | T09, T11, T14 | concluída | [#18](https://github.com/GuilhermeBarros12/finance_agent/pull/18) |
 | T16 | Workflow diário e alerta de idade | T15, T22a | fora da leva | |
