@@ -69,10 +69,12 @@ test.describe('roteiros', () => {
     await expect(single).toContainText('6,40%')
     const incomparable = page.getByTestId('cell-TEST4-price_to_earnings')
     await expect(incomparable).toContainText('Não comparável')
-    await expect(incomparable).toContainText('Datas-base diferentes entre as fontes')
+    await expect(incomparable).toContainText('Os valores se referem a datas-base diferentes.')
+    await expect(incomparable).not.toContainText('date_mismatch')
     const missing = page.getByTestId('cell-TEST4-roe')
     await expect(missing).toContainText('Sem dado')
     await expect(missing).toContainText('Não disponível')
+    await expect(missing).toContainText('O Fundamentus não mostra valor para este indicador.')
     await expect(page.getByText('2 de 2 ativos atualizados')).toBeVisible()
 
     // O que o navegador enviou: seleção, sem message e sem user_id.
