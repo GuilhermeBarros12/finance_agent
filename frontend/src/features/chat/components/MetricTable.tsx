@@ -12,7 +12,7 @@ import {
 } from '../contracts'
 import { formatDateTime, formatReference } from '../dates'
 import { isKnownSource, safeSourceUrl, sourceName } from '../safeLink'
-import { warningText } from '../texts'
+import { fieldReasonText, warningText } from '../texts'
 import { deltaUnit, unitFor } from '../units'
 import { DateTime } from './DateTime'
 import { Value } from './Value'
@@ -182,18 +182,20 @@ function ComparisonFigures({ validation, observations }: { validation: EvidenceV
   )
 }
 
+// O `reason` do servidor passa por `fieldReasonText`: códigos viram frases fixas (P-24).
 function Reason({ text }: { text: string | null }) {
   return (
     <p className="text-rotulo [overflow-wrap:anywhere]">
       <span className="text-tinta-suave">Motivo: </span>
-      {text && text.length > 0 ? text : 'não informado'}
+      {fieldReasonText(text) ?? 'não informado'}
     </p>
   )
 }
 
 // Ressalva de um campo conferido ou divergente (hoje: data-base presumida, T13b). Fica sempre
 // visível, com ícone e texto, sem depender de cor. Sem `reason`, nada aparece.
-function Note({ text }: { text: string | null }) {
+function Note({ text: raw }: { text: string | null }) {
+  const text = fieldReasonText(raw)
   if (!text) return null
   return (
     <p className="mt-1 flex items-start gap-1 text-rotulo [overflow-wrap:anywhere]">

@@ -75,9 +75,9 @@ export function seedPayload(): Record<string, unknown> {
     evidence: {
       validations: [
         val('v-pvp', 'DEMO3', 'price_to_book', 'verified', ['o1', 'o2'], { selected_observation_id: 'o1', comparison: cmp('0.01', '0.0302') }),
-        val('v-div', 'DEMO3', 'roe', 'divergent', ['o3', 'o4'], { comparison: cmp('0.60', '0.20'), reason: 'Diferença acima da tolerância' }),
-        val('v-pl', 'TEST4', 'price_to_earnings', 'incomparable', ['o5', 'o6'], { reason: 'Datas-base diferentes entre as fontes' }),
-        val('v-roe', 'TEST4', 'roe', 'missing', [], { freshness: 'unknown_reference_date', reason: 'Nenhuma fonte trouxe o campo' }),
+        val('v-div', 'DEMO3', 'roe', 'divergent', ['o3', 'o4'], { comparison: cmp('0.60', '0.20') }),
+        val('v-pl', 'TEST4', 'price_to_earnings', 'incomparable', ['o5', 'o6'], { reason: 'date_mismatch' }),
+        val('v-roe', 'TEST4', 'roe', 'missing', [], { freshness: 'unknown_reference_date', reason: 'ausente_fundamentus; sem_balanco_cvm' }),
         val('v-dy', 'DEMO3', 'dividend_yield', 'single_source', ['o11']),
       ],
       observations: [

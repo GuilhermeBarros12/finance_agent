@@ -126,12 +126,13 @@ test('single_source: valor e o aviso de não verificado entre fontes', () => {
   expect(within(c).getByText('Não verificado entre fontes')).toBeTruthy()
 })
 
-test('incomparable: os valores e o motivo do servidor', () => {
+test('incomparable: os valores e o motivo do servidor em frase, sem o código', () => {
   render(<MetricTable payload={payloadOf(seedPayload())} />)
   const c = cell('TEST4', 'price_to_earnings')
   expect(within(c).getByText('12,0')).toBeTruthy()
   expect(within(c).getByText('9,8')).toBeTruthy()
-  expect(within(c).getByText('Datas-base diferentes entre as fontes')).toBeTruthy()
+  expect(within(c).getByText('Os valores se referem a datas-base diferentes.')).toBeTruthy()
+  expect(c.textContent).not.toContain('date_mismatch')
   expect(c.textContent).toContain('Data-base 30/06/2026')
 })
 
@@ -384,9 +385,30 @@ test('data-base presumida: a ressalva aparece em conferido e divergente, sem pre
   const validations = (raw.evidence as { validations: { validation_id: string; reason: string | null }[] }).validations
   for (const v of validations) if (v.validation_id === 'v-pvp' || v.validation_id === 'v-div') v.reason = note
   render(<MetricTable payload={payloadOf(raw)} />)
+  const shown = 'Nota: Data-base do Fundamentus presumida igual à do último balanço da CVM (30/06/2026).'
   for (const metric of ['price_to_book', 'roe']) {
-    expect(within(cell('DEMO3', metric)).getByText(`Nota: ${note}`).closest('[hidden]')).toBeNull()
+    expect(within(cell('DEMO3', metric)).getByText(shown).closest('[hidden]')).toBeNull()
   }
+})
+
+test('motivos técnicos viram frases: calibragem, data-base desconhecida e data de coleta no futuro', () => {
+  const raw = seedPayload()
+  const validations = (raw.evidence as { validations: { validation_id: string; reason: string | null }[] }).validations
+  validations.find((v) => v.validation_id === 'v-pl')!.reason =
+    'uncalibrated: tolerância provisoria-1 ainda não calibrada; collected_at_in_future: collected_at do snapshot é posterior a now'
+  validations.find((v) => v.validation_id === 'v-roe')!.reason = 'reference_date_unknown'
+  render(<MetricTable payload={payloadOf(raw)} />)
+  const pl = cell('TEST4', 'price_to_earnings').textContent ?? ''
+  expect(pl).toContain('a margem de tolerância ainda está em calibragem')
+  expect(pl).toContain('A data da coleta registrada está no futuro')
+  const roe = cell('TEST4', 'roe').textContent ?? ''
+  expect(roe).toContain('Não se sabe a data-base de pelo menos uma das fontes')
+  for (const text of [pl, roe]) expect(text).not.toMatch(/uncalibrated|collected_at|reference_date_unknown|provisoria-1/)
+})
+
+test('divergente do seed não repete o aviso como nota', () => {
+  render(<MetricTable payload={payloadOf(seedPayload())} />)
+  expect(within(cell('DEMO3', 'roe')).queryByText(/^Nota:/)).toBeNull()
 })
 
 test('conferido sem motivo não mostra ressalva', () => {

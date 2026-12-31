@@ -148,6 +148,7 @@ Regras de interface (ADR 0002, E8 a E10, E18). Valem para as tarefas T21a a T21f
 | T21c | Chat, tabela de indicadores e seletor manual | sim | T21b, T18, T18b |
 | T21d | Carteira | sim | T21c |
 | T21e | Estado dos dados, exportação e aviso legal | sim | T21c |
+| T21g | Frases para os motivos dos campos | sim | T21c, T13b |
 | T21f | Testes ponta a ponta e capturas de tela | sim | T19, T21d, T21e |
 | T22a | Criar o projeto Supabase hospedado | não (HUMANO) | T08, T09 |
 | T22b | Publicar funções e frontend | não (HUMANO) | T19, T21f, T22a |
@@ -659,6 +660,20 @@ Ordem sugerida para a execução autônoma: T02, T03, T05, T06, T07, T08, T10, T
   5. Acrescente à CI um job `e2e` que só roda quando `playwright.config.ts` existe. Use o Chromium já disponível no runner ou instale-o no job. O job entra na lista `needs` de `ci-ok`.
 - **Pronto quando:** os seis roteiros passam localmente; as capturas existem em `docs/capturas/`; o job `e2e` passa no pull request.
 - **Se o ambiente não permitir subir o Supabase local:** registre em `docs/bloqueios.md`, entregue os roteiros escritos e as capturas que forem possíveis com o backend simulado, e diga com clareza o que não foi executado.
+
+### T21g — Frases para os motivos dos campos
+
+> Pedido do autor de 2026-12-31 (pendência P-24).
+
+- **Quem:** agente. **Depende de:** T21c, T13b.
+- **Por quê:** a tabela mostra o `reason` do campo como o coletor grava, com códigos como `reference_date_unknown` e `uncalibrated: tolerância ... ainda não calibrada`, que quem não conhece o sistema não entende.
+- **Referências:** `collector/src/collector/validation/{comparability,engine}.py` e `collector/src/collector/sources/{cvm,fundamentus}.py` (origem dos códigos); `frontend/src/features/chat/texts.ts`; `docs/data-dictionary.md` (`field_validations.reason`).
+- **Passos:**
+  1. Em `texts.ts`, uma frase fixa em português para cada código que o coletor grava em `reason`, inclusive os motivos de ausência das fontes. O `reason` pode juntar partes com `; `; cada parte é traduzida, e o detalhe técnico depois dos dois-pontos não aparece.
+  2. Código desconhecido não aparece cru como se fosse frase. Texto livre em português segue como veio, sempre como texto.
+  3. `MetricTable` usa a tradução em "Motivo:" e em "Nota:".
+  4. No seed e nas fixtures do chat, o divergente deixa de trazer "Diferença acima da tolerância" (repetia "As fontes divergem."), e os outros motivos passam a ser códigos reais do coletor.
+- **Pronto quando:** testes cobrem: cada código do coletor tem frase e nenhuma frase traz o código; código com detalhe; várias partes; calibragem com data-base presumida; falha de coleta com o nome das fontes; código desconhecido; texto livre; a tabela não mostra código em `incomparable` e `missing`; o divergente do seed não mostra nota.
 
 ### T22a — Criar o projeto Supabase hospedado
 
