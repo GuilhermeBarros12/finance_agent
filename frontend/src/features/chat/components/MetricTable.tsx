@@ -191,6 +191,18 @@ function Reason({ text }: { text: string | null }) {
   )
 }
 
+// Ressalva de um campo conferido ou divergente (hoje: data-base presumida, T13b). Fica sempre
+// visível, com ícone e texto, sem depender de cor. Sem `reason`, nada aparece.
+function Note({ text }: { text: string | null }) {
+  if (!text) return null
+  return (
+    <p className="mt-1 flex items-start gap-1 text-rotulo [overflow-wrap:anywhere]">
+      <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+      <span className="min-w-0">Nota: {text}</span>
+    </p>
+  )
+}
+
 function VerifiedCell({ validation, observations }: { validation: EvidenceValidation; observations: EvidenceObservation[] }) {
   const [open, setOpen] = useState(false)
   const panelId = useId()
@@ -206,6 +218,7 @@ function VerifiedCell({ validation, observations }: { validation: EvidenceValida
         <Value value={main.value_decimal} unit={unit} />
       </p>
       <ObservationMeta observation={main} />
+      <Note text={validation.reason} />
       <button
         type="button"
         aria-expanded={open}
@@ -247,6 +260,7 @@ function CellBody({ validation, observations }: { validation: EvidenceValidation
           </ul>
           <ComparisonFigures validation={validation} observations={observations} />
           <p className="mt-2 text-rotulo">As fontes divergem. Nenhum valor foi escolhido.</p>
+          <Note text={validation.reason} />
         </div>
       )
     case 'single_source': {
