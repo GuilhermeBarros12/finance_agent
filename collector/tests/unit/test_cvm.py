@@ -543,8 +543,8 @@ def test_brapi_aceita_ticker_com_digito_no_meio():
     assert adapter.quotes["B3SA3"].price == Decimal(10)
 
 
-def test_contra_o_fundamentus_sem_data_base_fica_nao_comparavel():
-    """Limitação registrada: sem data-base no Fundamentus, o motor não compara."""
+def test_contra_o_fundamentus_sem_data_base_presume_a_data_da_cvm():
+    """T13b: com a configuração real, o par é comparado com a data-base da CVM presumida."""
     ours = obs(collect(), "DEMO3", PL)
     theirs = ours.model_copy(
         update={
@@ -554,4 +554,6 @@ def test_contra_o_fundamentus_sem_data_base_fica_nao_comparavel():
         }
     )
     verdict = check_comparability(theirs, ours, SETTINGS.methodologies.metrics[PL.value])
-    assert (verdict.comparable, verdict.reason) == (False, "reference_date_unknown")
+    assert (verdict.comparable, verdict.reason) == (True, None)
+    assert verdict.presumption is not None and verdict.presumption.from_source == "cvm"
+    assert theirs.reference_at is None

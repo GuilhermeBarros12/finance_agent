@@ -35,6 +35,9 @@ class SourceMethodology(BaseModel):
     window: str | None = None
     basis: str | None = None
     reference_date_available: bool | None = None
+    # Autorização para PRESUMIR, na comparação, a data-base de outra fonte da mesma métrica
+    # quando a observação desta fonte vem sem data (T13b). Nunca é gravada na observação.
+    reference_date_from: str | None = None
 
 
 class MetricMethodology(BaseModel):
@@ -43,6 +46,25 @@ class MetricMethodology(BaseModel):
     verdict: Verdict
     sources: dict[str, SourceMethodology]
     notes: str = ""
+
+    @model_validator(mode="after")
+    def _check_reference_date_from(self) -> MetricMethodology:
+        for source_id, source in self.sources.items():
+            cited = source.reference_date_from
+            if cited is None:
+                continue
+            origin = self.sources.get(cited)
+            if origin is None:
+                raise ValueError(
+                    f"reference_date_from de {source_id}: fonte {cited!r} não existe na métrica"
+                )
+            # Data-base própria: declarada como disponível e não presumida de terceiros
+            # (o que também impede a fonte de citar a si mesma ou um ciclo).
+            if origin.reference_date_available is not True or origin.reference_date_from:
+                raise ValueError(
+                    f"reference_date_from de {source_id}: fonte {cited!r} não tem data-base própria"
+                )
+        return self
 
 
 class Methodologies(BaseModel):

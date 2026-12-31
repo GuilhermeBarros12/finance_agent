@@ -18,7 +18,7 @@ def _write(tmp_path, data) -> object:
 
 def test_arquivo_real_carrega():
     m = load_methodologies()
-    assert m.version == "provisoria-2"
+    assert m.version == "provisoria-3"
     assert m.metrics["quote_price"].verdict is Verdict.SINGLE_SOURCE
 
 

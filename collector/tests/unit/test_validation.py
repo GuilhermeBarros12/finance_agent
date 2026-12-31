@@ -725,3 +725,98 @@ def test_pequeno_desencontro_de_relogio_continua_fresh():
         now=NOW,
     )
     assert res.validation.freshness is Freshness.FRESH
+
+
+# --- Data-base presumida (T13b) ---------------------------------------------------------
+
+PRESUMED_NOTE = "data-base do Fundamentus presumida igual à do último balanço da CVM (30/09/2026)"
+
+
+def _pair_presumido(cvm_value: str = "1.01", *, cvm_reference: str | None = "2026-09-30"):
+    """Par como o coletor produz hoje: Fundamentus sem data, CVM à meia-noite de Brasília."""
+    return [
+        _obs("fundamentus", "1.00", reference_at=None, methodology_id="fundamentus_resultado"),
+        _obs(
+            "cvm",
+            cvm_value,
+            reference_at=cvm_reference and f"{cvm_reference}T00:00:00-03:00",
+            methodology_id="cvm_dfp_itr_ind",
+        ),
+    ]
+
+
+def _sem_autorizacao() -> Methodologies:
+    dump = load_methodologies().model_dump(mode="json")
+    dump["metrics"]["price_to_book"]["sources"]["fundamentus"]["reference_date_from"] = None
+    return Methodologies.model_validate(dump)
+
+
+@pytest.mark.parametrize(
+    "value, status",
+    [("1.01", ValidationStatus.VERIFIED), ("2.00", ValidationStatus.DIVERGENT)],
+)
+def test_presumida_autorizada_passa_a_tolerancia_e_registra_no_reason(value, status):
+    obs = _pair_presumido(value)
+    res = _run(obs, methodologies=load_methodologies())
+    v = res.validation
+    assert v.status is status
+    assert v.comparison is not None
+    assert v.reason == PRESUMED_NOTE
+    # A observação não ganha data: a presunção existe só na validação.
+    assert obs[0].reference_at is None
+    assert res.unpublished_observation_ids == ()
+
+
+def test_presumida_em_calibragem_registra_depois_do_prefixo_uncalibrated():
+    v = _run(_pair_presumido(), methodologies=load_methodologies(), calibration=True).validation
+    assert v.status is ValidationStatus.INCOMPARABLE
+    assert v.comparison is not None and v.selected_observation_id is None
+    assert v.reason.startswith("uncalibrated: ")
+    assert v.reason.endswith(f"; {PRESUMED_NOTE}")
+
+
+@pytest.mark.parametrize("metric", ["price_to_book", "price_to_earnings", "roe"])
+def test_config_real_autoriza_so_o_fundamentus_a_presumir_a_cvm(metric):
+    sources = load_methodologies().metrics[metric].sources
+    assert sources["fundamentus"].reference_date_from == "cvm"
+    assert sources["cvm"].reference_date_from is None
+
+
+@pytest.mark.parametrize("calibration", [False, True])
+def test_sem_autorizacao_continua_reference_date_unknown(calibration):
+    v = _run(
+        _pair_presumido(), methodologies=_sem_autorizacao(), calibration=calibration
+    ).validation
+    assert v.status is ValidationStatus.INCOMPARABLE
+    assert v.reason == "reference_date_unknown"
+    assert v.comparison is None
+
+
+@pytest.mark.parametrize("calibration", [False, True])
+def test_autorizada_mas_duas_sem_data_continua_incomparable(calibration):
+    v = _run(
+        _pair_presumido(cvm_reference=None),
+        methodologies=load_methodologies(),
+        calibration=calibration,
+    ).validation
+    assert v.status is ValidationStatus.INCOMPARABLE
+    assert v.reason == "reference_date_unknown"
+
+
+def test_autorizacao_nao_vale_no_sentido_contrario():
+    """Só a fonte autorizada presume: a CVM sem data não herda nada do Fundamentus."""
+    a = _obs("fundamentus", "1.00", methodology_id="fundamentus_resultado")
+    b = _obs("cvm", "1.00", reference_at=None, methodology_id="cvm_dfp_itr_ind")
+    r = check_comparability(a, b, load_methodologies().metrics["price_to_book"])
+    assert (r.comparable, r.reason) == (False, "reference_date_unknown")
+
+
+@pytest.mark.parametrize(
+    "source, cited",
+    [("fundamentus", "inexistente"), ("fundamentus", "fundamentus"), ("cvm", "fundamentus")],
+)
+def test_reference_date_from_invalido_e_recusado(source, cited):
+    dump = load_methodologies().model_dump(mode="json")
+    dump["metrics"]["roe"]["sources"][source]["reference_date_from"] = cited
+    with pytest.raises(ValidationError, match="reference_date_from"):
+        Methodologies.model_validate(dump)

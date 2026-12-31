@@ -15,6 +15,10 @@ como `divergent`. O estado gravado é `incomparable`, com as DUAS observações,
 lado, com `reason` "uncalibrated: ..." e com a comparação em `comparison` (delta_abs,
 limite, atol, rtol e versão da tolerância). Assim as duas fontes chegam ao banco e a análise
 da T17 lê números em colunas próprias, não texto livre.
+
+Data-base presumida (T13b): quando a comparação só foi possível porque a data-base de uma
+fonte foi presumida (ver `comparability.py`), o `reason` diz isso e traz a data, em qualquer
+estado comparado, inclusive `verified` e `divergent`.
 """
 
 from __future__ import annotations
@@ -32,7 +36,7 @@ from collector.contracts import (
     ValidationStatus,
 )
 from collector.settings import Methodologies
-from collector.validation.comparability import BRT, check_comparability
+from collector.validation.comparability import BRT, Presumption, check_comparability
 from collector.validation.tolerance import Tolerances, compute_tolerance
 
 UNCALIBRATED = "uncalibrated"
@@ -45,6 +49,8 @@ EXPIRED_AFTER_BUSINESS_DAYS = 5
 
 # Prioridade de exibição (D19): o Fundamentus vem primeiro. Convenção de interface.
 DISPLAY_PRIORITY = ("fundamentus", "cvm", "brapi")
+# Como cada fonte aparece na frase da data-base presumida (lida pelo usuário).
+_SOURCE_PHRASE = {"fundamentus": "do Fundamentus", "cvm": "da CVM"}
 
 
 @dataclass(frozen=True)
@@ -95,6 +101,16 @@ def _priority(obs: Observation) -> tuple[int, str]:
         return (DISPLAY_PRIORITY.index(obs.source_id), obs.source_id)
     except ValueError:
         return (len(DISPLAY_PRIORITY), obs.source_id)
+
+
+def _presumption_note(presumption: Presumption) -> str:
+    def phrase(source_id: str) -> str:
+        return _SOURCE_PHRASE.get(source_id, f"da fonte {source_id}")
+
+    return (
+        f"data-base {phrase(presumption.source_id)} presumida igual à do último balanço "
+        f"{phrase(presumption.from_source)} ({presumption.reference_day:%d/%m/%Y})"
+    )
 
 
 def validate_field(
@@ -191,6 +207,7 @@ def validate_field(
     ids = [first.observation_id, second.observation_id]
     if not verdict.comparable:
         return build(ValidationStatus.INCOMPARABLE, ids, fresh=freshness, reason=verdict.reason)
+    note = _presumption_note(verdict.presumption) if verdict.presumption else None
 
     if first.source_id != "fundamentus":
         # D19: o valor exibido é o do Fundamentus; sem ele não se escolhe outra fonte.
@@ -214,12 +231,13 @@ def validate_field(
     )
     if tolerances.validation.calibration_mode:
         # Nunca verified nem divergent antes da calibragem; nenhum lado é escolhido.
+        reason = f"{UNCALIBRATED}: tolerância {tolerances.version} ainda não calibrada"
         return build(
             ValidationStatus.INCOMPARABLE,
             ids,
             fresh=freshness,
             comparison=comparison,
-            reason=f"{UNCALIBRATED}: tolerância {tolerances.version} ainda não calibrada",
+            reason=f"{reason}; {note}" if note else reason,
         )
     if result.within:
         return build(
@@ -228,8 +246,11 @@ def validate_field(
             fresh=freshness,
             selected=first.observation_id,
             comparison=comparison,
+            reason=note,
         )
-    return build(ValidationStatus.DIVERGENT, ids, fresh=freshness, comparison=comparison)
+    return build(
+        ValidationStatus.DIVERGENT, ids, fresh=freshness, comparison=comparison, reason=note
+    )
 
 
 def validate_snapshot(
