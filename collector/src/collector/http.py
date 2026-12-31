@@ -27,13 +27,22 @@ US_PER_SECOND = 1_000_000
 BACKOFF_BASE_US = 1 * US_PER_SECOND
 MAX_RETRY_AFTER_US = 120 * US_PER_SECOND
 DEFAULT_TIMEOUT_SECONDS = 20
+# Teto do corpo quando a fonte não declara `max_response_bytes`.
+DEFAULT_MAX_RESPONSE_BYTES = 10 * 1024 * 1024
 _RETRY_STATUS = frozenset({429, 500, 502, 503, 504})
 _DIGITS = re.compile(r"[0-9]{1,12}")
 _ALLOWED_PORTS = frozenset({None, 443})
 
 
 class FetchError(Exception):
-    """Falha de coleta HTTP. As mensagens nunca contêm a URL, só o id da fonte."""
+    """Falha de coleta HTTP. As mensagens nunca contêm a URL, só o id da fonte.
+
+    `status_code` só é preenchido quando o servidor recusou com um status sem retentativa.
+    """
+
+    def __init__(self, message: str, *, status_code: int | None = None) -> None:
+        super().__init__(message)
+        self.status_code = status_code
 
 
 class SourceNotAllowedError(FetchError):
@@ -163,6 +172,32 @@ class HttpClient:
             raise ValueError("Retry-After ilegível")
         return max(0, (when - self._wall_clock()) // timedelta(microseconds=1))
 
+    def _read_capped(
+        self, source: SourceConfig, url: str, params: dict[str, str] | None, headers: dict[str, str]
+    ) -> httpx.Response:
+        """GET que para de ler quando o corpo passa do teto da fonte."""
+        limit = source.max_response_bytes or DEFAULT_MAX_RESPONSE_BYTES
+        request = self._client.build_request("GET", url, params=params, headers=headers)
+        response = self._client.send(request, stream=True)
+        try:
+            body = bytearray()
+            if 200 <= response.status_code < 300:
+                for chunk in response.iter_bytes():
+                    body += chunk
+                    if len(body) > limit:
+                        raise FetchError(f"{source.id}: resposta grande demais")
+            # O corpo já está decodificado: os cabeçalhos de codificação não valem mais.
+            kept = [
+                (k, v)
+                for k, v in response.headers.multi_items()
+                if k.lower() not in ("content-encoding", "content-length", "transfer-encoding")
+            ]
+            return httpx.Response(
+                response.status_code, headers=kept, content=bytes(body), request=request
+            )
+        finally:
+            response.close()
+
     def get(
         self,
         source_id: str,
@@ -180,7 +215,7 @@ class HttpClient:
             self._wait_interval(source.host, source.max_requests_per_minute)
             delay = BACKOFF_BASE_US * (2 ** (attempt - 1))
             try:
-                response = self._client.get(url, params=params, headers=send_headers)
+                response = self._read_capped(source, url, params, send_headers)
             except httpx.TransportError as exc:
                 last_reason = f"erro de transporte: {type(exc).__name__}"
             except (httpx.HTTPError, httpx.InvalidURL, ValueError, OSError, RuntimeError) as exc:
@@ -191,7 +226,10 @@ class HttpClient:
                 if 200 <= response.status_code < 300:
                     return response
                 if response.status_code not in _RETRY_STATUS:
-                    raise FetchError(f"HTTP {response.status_code} de {source_id}")
+                    raise FetchError(
+                        f"HTTP {response.status_code} de {source_id}",
+                        status_code=response.status_code,
+                    )
                 last_reason = f"HTTP {response.status_code}"
                 try:
                     retry_after = self._retry_after(response)

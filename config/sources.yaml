@@ -13,12 +13,14 @@ sources:
     max_requests_per_minute: 2
     enabled: true
 
+  # Desabilitado em 2026-12-27: responde 403 com desafio do Cloudflare ao GitHub Actions.
+  # Substituído pelos dados abertos da CVM (docs/adr/0003-segunda-fonte-cvm.md, tarefa T13).
   - id: statusinvest
     base_url: https://statusinvest.com.br
     permission_status: indefinida
-    reviewed_at: "2026-11-14"
+    reviewed_at: "2026-12-27"
     max_requests_per_minute: 2
-    enabled: true
+    enabled: false
 
   - id: brapi
     base_url: https://brapi.dev
@@ -26,3 +28,13 @@ sources:
     reviewed_at: "2026-11-14"
     max_requests_per_minute: 10
     enabled: true
+
+  # Dados abertos (DFP e ITR); P/L, P/VP e ROE calculados pelo coletor (ADR 0003, T13).
+  - id: cvm
+    base_url: https://dados.cvm.gov.br
+    permission_status: permitida
+    reviewed_at: "2026-12-27"
+    max_requests_per_minute: 6
+    enabled: true
+    # O ZIP do ITR tem cerca de 30 MB.
+    max_response_bytes: 67108864

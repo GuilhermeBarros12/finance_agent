@@ -3,9 +3,10 @@
 Uma requisição por ativo (limite do plano gratuito). O token vai no cabeçalho
 `Authorization` e nunca em URL, log, mensagem de erro ou `Observation`.
 
-ATENÇÃO: o caminho e os nomes dos campos abaixo seguem o README 6.2 e a fixture
-sintética. A documentação oficial não pôde ser baixada no ambiente de execução (T11.md).
-Todos estão concentrados nas constantes deste bloco, para troca fácil.
+Contrato conferido em 2026-12-27 contra a resposta real de
+`GET /api/v2/stocks/quote?symbols=PETR4` (pendência P-16): cada item de `results` traz
+`symbol` no topo e os campos de mercado dentro do objeto `data`. Todos os nomes estão
+concentrados nas constantes deste bloco, para troca fácil.
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any, Self
@@ -24,14 +26,16 @@ from collector.http import FetchError, HttpClient
 from collector.settings import SourceConfig
 from collector.sources.base import CollectResult, RawRecord, SourceAdapter, utc_now
 
-# --- Contrato da API (confirmar com a documentação oficial) ---------------------------
+# --- Contrato da API (conferido em 2026-12-27, P-16) ----------------------------------
 QUOTE_PATH = "/api/v2/stocks/quote"
 SYMBOLS_PARAM = "symbols"
 RESULTS_KEY = "results"
 SYMBOL_FIELD = "symbol"
+DATA_KEY = "data"
 PRICE_FIELD = "regularMarketPrice"
 TIME_FIELD = "regularMarketTime"
 CURRENCY_FIELD = "currency"
+MARKET_CAP_FIELD = "marketCap"  # opcional; usado só na verificação de sanidade da CVM (T13)
 AUTH_HEADER = "Authorization"
 AUTH_SCHEME = "Bearer"
 INSTANT_FORMAT = "ISO 8601 com fuso"
@@ -40,10 +44,12 @@ INSTANT_FORMAT = "ISO 8601 com fuso"
 SOURCE_ID = "brapi"
 BRAPI_METHODOLOGY_ID = "brapi_quote"
 PARSER_VERSION = "brapi-quote-0.1"
-_TICKER = re.compile(r"[A-Z]{4}[0-9]{1,2}")
+# Depois da primeira letra pode haver dígito (B3SA3).
+_TICKER = re.compile(r"[A-Z][A-Z0-9]{3}[0-9]{1,2}")
 _TOKEN_CHARS = re.compile(r"[\x21-\x7e]+")
 _SAFE_ID = re.compile(r"[\x21-\x7e]{1,32}")
 _MAX_PRICE = Decimal(10) ** 9
+_MAX_MARKET_CAP = Decimal(10) ** 16
 # Piso de preço: no máximo 8 casas decimais (menor preço aceito: 0,00000001). Preço positivo
 # com escala maior é recusado antes de qualquer formatação (evita texto gigante e memória).
 _MAX_DECIMAL_PLACES = 8
@@ -131,6 +137,21 @@ def _parse_reference(value: Any) -> datetime:
         raise BrapiParseError(f"{TIME_FIELD} fora do intervalo") from None
 
 
+@dataclass(frozen=True)
+class Quote:
+    """Cotação já validada de um ativo, para quem calcula indicadores no mesmo lote."""
+
+    price: Decimal
+    market_cap: Decimal | None = None
+
+
+def _parse_market_cap(value: Any) -> Decimal | None:
+    """Valor de mercado, ou `None` se ausente ou implausível (não invalida a cotação)."""
+    if not isinstance(value, _Literal) or not value.is_finite():
+        return None
+    return Decimal(value.literal) if 1 <= value < _MAX_MARKET_CAP else None
+
+
 class BrapiAdapter(SourceAdapter):
     source_id = SOURCE_ID
 
@@ -155,6 +176,7 @@ class BrapiAdapter(SourceAdapter):
         self._run_id = run_id
         self._methodology_id = methodology_id
         self.failures: list[SourceFailure] = []
+        self.quotes: dict[str, Quote] = {}  # preenchido por `parse`, zerado por `collect`
 
     @staticmethod
     def _failure(asset: object, reason: str) -> SourceFailure:
@@ -220,14 +242,17 @@ class BrapiAdapter(SourceAdapter):
         symbol = item.get(SYMBOL_FIELD)
         if not isinstance(symbol, str) or symbol.upper() != raw.asset_id.upper():
             raise BrapiParseError(f"{SYMBOL_FIELD} diferente do ativo pedido")
-        currency = item.get(CURRENCY_FIELD)
+        market = item.get(DATA_KEY)
+        if not isinstance(market, dict):
+            raise BrapiParseError(f"{DATA_KEY} ausente ou não é objeto")
+        currency = market.get(CURRENCY_FIELD)
         if currency is not None and currency != "BRL":
             raise BrapiParseError(f"{CURRENCY_FIELD} diferente de BRL")
-        price, literal = _parse_price(item.get(PRICE_FIELD))
-        reference_at = _parse_reference(item.get(TIME_FIELD))
+        price, literal = _parse_price(market.get(PRICE_FIELD))
+        reference_at = _parse_reference(market.get(TIME_FIELD))
         if reference_at > raw.fetched_at + _MAX_FUTURE_SKEW:
             raise BrapiParseError(f"{TIME_FIELD} no futuro")
-        return [
+        observations = [
             Observation(
                 observation_id=f"{self._run_id}:{SOURCE_ID}:{raw.asset_id}:{Metric.QUOTE_PRICE.value}",
                 asset_id=raw.asset_id,
@@ -247,10 +272,14 @@ class BrapiAdapter(SourceAdapter):
                 raw_content_hash=raw.content_hash,
             )
         ]
+        # Só depois de a observação existir: cotação recusada pelo contrato não é entregue.
+        self.quotes[raw.asset_id] = Quote(price, _parse_market_cap(market.get(MARKET_CAP_FIELD)))
+        return observations
 
     def collect(self, assets: Sequence[str]) -> CollectResult:
         """Busca e interpreta; falha de um ativo não derruba os demais."""
         result = CollectResult()
+        self.quotes = {}
         try:
             records = self.fetch(assets)
         except FetchError:

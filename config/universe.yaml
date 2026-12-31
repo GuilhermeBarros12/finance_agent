@@ -2,6 +2,8 @@
 # Os símbolos são configuração do coletor, não recomendação de investimento.
 # Para acompanhar uma ação nova, acrescente o símbolo aqui. Ela passa a
 # aparecer na aplicação depois do lote diário seguinte.
+# Para ela ter indicadores calculados com os dados da CVM, acrescente também o CNPJ em
+# `companies`, conferido em fca_cia_aberta_valor_mobiliario_{ANO}.csv (Codigo_Negociacao).
 version: "fatia-acoes-1"
 stocks:
   - PETR4
@@ -16,3 +18,20 @@ stocks:
   - EQTL3
   - RADL3
   - B3SA3
+
+# Ticker -> companhia na CVM (T13). Conferido em 2026-12-27 contra
+# fca_cia_aberta_valor_mobiliario_2026.csv: um CNPJ por ticker.
+# share_count_scale: 1000 para quem informa o número de ações em milhares (padrão 1).
+companies:
+  PETR4: { cnpj: "33.000.167/0001-01" }
+  VALE3: { cnpj: "33.592.510/0001-54" }
+  ITUB4: { cnpj: "60.872.504/0001-23", share_count_scale: 1000 }
+  BBDC4: { cnpj: "60.746.948/0001-12" }
+  BBAS3: { cnpj: "00.000.000/0001-91" }
+  ABEV3: { cnpj: "07.526.557/0001-00" }
+  WEGE3: { cnpj: "84.429.695/0001-11" }
+  RENT3: { cnpj: "16.670.085/0001-55" }
+  SUZB3: { cnpj: "16.404.287/0001-55" }
+  EQTL3: { cnpj: "03.220.438/0001-73" }
+  RADL3: { cnpj: "61.585.865/0001-51" }
+  B3SA3: { cnpj: "09.346.601/0001-25" }

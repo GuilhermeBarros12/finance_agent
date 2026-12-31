@@ -1,11 +1,14 @@
 {
   "results": [
     {
+      "requestedSymbol": "DEMO3",
       "symbol": "DEMO3",
-      "shortName": "DEMO SA",
-      "currency": "BRL",
-      "regularMarketPrice": 38.50,
-      "regularMarketTime": "2026-11-13T20:07:00.000Z"
+      "data": {
+        "shortName": "DEMO SA",
+        "currency": "BRL",
+        "regularMarketPrice": 38.50,
+        "regularMarketTime": "2026-11-13T20:07:00.000Z"
+      }
     }
   ],
   "requestedAt": "2026-11-16T12:00:00.000Z"

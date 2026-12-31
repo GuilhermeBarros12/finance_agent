@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Protocol
 
-from collector.contracts import Observation, SourceFailure
+from collector.contracts import Metric, Observation, SourceFailure
 
 
 @dataclass(frozen=True)
@@ -61,6 +61,9 @@ class CollectResult:
 
     observations: list[Observation] = field(default_factory=list)
     failures: list[SourceFailure] = field(default_factory=list)
+    # Campo que a fonte leu e declarou sem dado: (ativo, métrica) -> código do motivo.
+    # Não é falha de coleta; o pipeline grava o motivo no campo `missing`.
+    missing: dict[tuple[str, Metric], str] = field(default_factory=dict)
 
 
 class SourceCollector(Protocol):

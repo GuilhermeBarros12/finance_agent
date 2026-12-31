@@ -1,31 +1,36 @@
-version: "provisoria-1"
+version: "provisoria-3"
 # verdict: comparable | not_comparable | insufficient_metadata | single_source
-# Nenhum campo está como "comparable": só o autor decide isso (docs/pendencias.md, P-04).
+# "comparable" só em P/L, P/VP e ROE, autorizado pelo passo 9 da T13 (ADR 0003). Evidência:
+# docs/source-methodologies/estrutura-paginas.md, seção 4 ("Conferência com o Fundamentus"):
+# as fórmulas abaixo reproduziram o Fundamentus com duas casas em PETR4, ITUB4, BBAS3 e
+# WEGE3 (em BBDC4, só o ROE; P/L e P/VP diferem pelo número de ações).
+# `reference_date_from` (T13b, decisão do autor na P-23): a fonte não informa data-base e, só
+# na comparação, presume a da fonte citada. A observação continua sem data.
+# DY continua pendente (docs/pendencias.md, P-04).
 metrics:
   price_to_book:
-    verdict: insufficient_metadata
+    verdict: comparable
     sources:
-      fundamentus: { methodology_id: unknown, formula: null, window: null, basis: null, reference_date_available: null }
-      statusinvest: { methodology_id: unknown, formula: null, window: null, basis: null, reference_date_available: null }
-    notes: "Metodologia não lida. Preencher conforme docs/pendencias.md, P-04."
+      fundamentus: { methodology_id: fundamentus_resultado, formula: "cotacao / (patrimonio_liquido / total_de_acoes)", window: ttm, basis: demonstracoes_individuais, reference_date_available: false, reference_date_from: cvm }
+      cvm: { methodology_id: cvm_dfp_itr_ind, formula: "cotacao / (patrimonio_liquido / total_de_acoes)", window: ttm, basis: demonstracoes_individuais, reference_date_available: true }
+    notes: "Mesma fórmula nas duas fontes (estrutura-paginas.md, seção 4). O Fundamentus não informa data-base; presume a da CVM na comparação."
   price_to_earnings:
-    verdict: insufficient_metadata
+    verdict: comparable
     sources:
-      fundamentus: { methodology_id: unknown, formula: null, window: null, basis: null, reference_date_available: null }
-      statusinvest: { methodology_id: unknown, formula: null, window: null, basis: null, reference_date_available: null }
-    notes: "Metodologia não lida. Preencher conforme docs/pendencias.md, P-04."
+      fundamentus: { methodology_id: fundamentus_resultado, formula: "cotacao / (lucro_liquido_12m / total_de_acoes)", window: ttm, basis: demonstracoes_individuais, reference_date_available: false, reference_date_from: cvm }
+      cvm: { methodology_id: cvm_dfp_itr_ind, formula: "cotacao / (lucro_liquido_12m / total_de_acoes)", window: ttm, basis: demonstracoes_individuais, reference_date_available: true }
+    notes: "Mesma fórmula nas duas fontes (estrutura-paginas.md, seção 4). O Fundamentus não informa data-base; presume a da CVM na comparação."
   dividend_yield:
-    verdict: insufficient_metadata
+    verdict: single_source
     sources:
-      fundamentus: { methodology_id: unknown, formula: null, window: null, basis: null, reference_date_available: null }
-      statusinvest: { methodology_id: unknown, formula: null, window: null, basis: null, reference_date_available: null }
-    notes: "Metodologia não lida. Preencher conforme docs/pendencias.md, P-04."
+      fundamentus: { methodology_id: unknown, formula: null, window: null, basis: null, reference_date_available: false }
+    notes: "DY não é calculado a partir da CVM nesta fatia (ADR 0003); janela não conhecida (P-04)."
   roe:
-    verdict: insufficient_metadata
+    verdict: comparable
     sources:
-      fundamentus: { methodology_id: unknown, formula: null, window: null, basis: null, reference_date_available: null }
-      statusinvest: { methodology_id: unknown, formula: null, window: null, basis: null, reference_date_available: null }
-    notes: "Metodologia não lida. Preencher conforme docs/pendencias.md, P-04."
+      fundamentus: { methodology_id: fundamentus_resultado, formula: "lucro_liquido_12m / patrimonio_liquido * 100", window: ttm, basis: demonstracoes_individuais, reference_date_available: false, reference_date_from: cvm }
+      cvm: { methodology_id: cvm_dfp_itr_ind, formula: "lucro_liquido_12m / patrimonio_liquido * 100", window: ttm, basis: demonstracoes_individuais, reference_date_available: true }
+    notes: "Mesma fórmula nas duas fontes (estrutura-paginas.md, seção 4). O Fundamentus não informa data-base; presume a da CVM na comparação."
   quote_price:
     verdict: single_source
     sources:

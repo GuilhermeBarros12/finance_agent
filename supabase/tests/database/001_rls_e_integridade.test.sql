@@ -42,8 +42,8 @@ select is(
 -- Seed ------------------------------------------------------------------------------
 select is(
   (select array_agg(status order by status) from public.field_validations),
-  array['divergent', 'incomparable', 'missing', 'verified'],
-  'seed cobre divergent, incomparable, missing e verified');
+  array['divergent', 'incomparable', 'missing', 'single_source', 'verified'],
+  'seed cobre divergent, incomparable, missing, single_source e verified');
 
 -- anon não lê nada -------------------------------------------------------------------
 set local role anon;

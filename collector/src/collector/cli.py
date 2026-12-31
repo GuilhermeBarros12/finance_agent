@@ -35,17 +35,21 @@ from collector.settings import (
     PermissionStatus,
     Settings,
     SettingsError,
+    SourceConfig,
     load_settings,
 )
 from collector.sources.base import SourceCollector
 from collector.sources.brapi import SOURCE_ID as BRAPI_ID
 from collector.sources.brapi import BrapiAdapter
+from collector.sources.cvm import SOURCE_ID as CVM_ID
+from collector.sources.cvm import CvmAdapter, check_access
+from collector.sources.fundamentus import SOURCE_ID as FUNDAMENTUS_ID
+from collector.sources.fundamentus import FundamentusAdapter
 from collector.store import PostgresStore, PublishRejected, StoreError
 from collector.validation.tolerance import Tolerances, load_tolerances
 
-# Adaptadores com implementação nesta fatia. Fundamentus (T12) e StatusInvest (T13) se
-# registram aqui depois, sem mudar o pipeline.
-REGISTERED_SOURCES = (BRAPI_ID,)
+# Adaptadores com implementação nesta fatia.
+REGISTERED_SOURCES = (BRAPI_ID, FUNDAMENTUS_ID, CVM_ID)
 
 EXIT_OK = 0
 EXIT_FAILURE = 1
@@ -108,6 +112,10 @@ def _doctor_offline(settings: Settings, tolerances: Tolerances) -> dict[str, Any
             errors.append(f"fonte habilitada com permissão proibida: {source.id}")
         if source.id not in REGISTERED_SOURCES:
             warnings.append(f"fonte habilitada sem adaptador registrado: {source.id}")
+    cvm_enabled = any(s.id == CVM_ID for s in enabled)
+    without_cnpj = [t for t in settings.universe.stocks if t not in settings.universe.companies]
+    if cvm_enabled and without_cnpj:
+        warnings.append(f"ativos sem CNPJ para a CVM: {', '.join(without_cnpj)}")
     if settings.brapi_token is None:
         warnings.append("BRAPI_TOKEN ausente (necessário para run real e doctor --online)")
     if settings.database_url is None:
@@ -148,9 +156,25 @@ def _doctor_online(
             ok = False
             reason = result.failures[0].reason if result.failures else "sem resposta"
             checks[BRAPI_ID] = f"falhou: {reason}"
+        fundamentus = settings.sources.get(FUNDAMENTUS_ID)
+        if fundamentus.enabled:
+            page = FundamentusAdapter(
+                http, fundamentus, settings.methodologies, "doctor-online"
+            ).collect(settings.universe.stocks)
+            if page.observations or page.missing:
+                checks[FUNDAMENTUS_ID] = "ok"
+            else:
+                ok = False
+                reason = page.failures[0].reason if page.failures else "sem resposta"
+                checks[FUNDAMENTUS_ID] = f"falhou: {reason}"
+        cvm = settings.sources.get(CVM_ID)
+        if cvm.enabled:
+            problem = check_access(http, cvm)
+            checks[CVM_ID] = "ok" if problem is None else f"falhou: {problem}"
+            ok = ok and problem is None
     for source in settings.sources.sources:
         if source.enabled and source.id not in REGISTERED_SOURCES:
-            checks[source.id] = "sem adaptador registrado (T12/T13)"
+            checks[source.id] = "sem adaptador registrado"
     log.event("doctor_online", **{f"fonte_{k}": v for k, v in checks.items()})
     return {"ok": ok, "checks": checks}
 
@@ -229,13 +253,34 @@ def _run(
 
             def build(run_id: str) -> Sequence[SourceCollector]:
                 adapters: list[SourceCollector] = []
+                brapi: BrapiAdapter | None = None
+                cvm: SourceConfig | None = None
                 for source in settings.sources.sources:
                     if not source.enabled:
                         continue
                     if source.id == BRAPI_ID:
-                        adapters.append(BrapiAdapter(http, source, SecretStr(token), run_id))
+                        brapi = BrapiAdapter(http, source, SecretStr(token), run_id)
+                        adapters.append(brapi)
+                    elif source.id == CVM_ID:
+                        cvm = source
+                    elif source.id == FUNDAMENTUS_ID:
+                        adapters.append(
+                            FundamentusAdapter(http, source, settings.methodologies, run_id)
+                        )
                     else:
                         log.event("fonte_sem_adaptador", fonte=source.id)
+                if cvm is not None:
+                    # Por último: usa as cotações que a brapi coletar neste mesmo lote.
+                    adapters.append(
+                        CvmAdapter(
+                            http,
+                            cvm,
+                            settings.universe.companies,
+                            settings.methodologies,
+                            run_id,
+                            quotes=lambda: {} if brapi is None else brapi.quotes,
+                        )
+                    )
                 return adapters
 
         store = None

@@ -15,7 +15,12 @@ ENV = {"SCRAPER_CONTACT": "contato@example.test"}
 def test_loads_real_config() -> None:
     settings = load_settings(ENV)
     assert settings.scraper_contact == "contato@example.test"
-    assert {s.id for s in settings.sources.sources} == {"fundamentus", "statusinvest", "brapi"}
+    assert {s.id for s in settings.sources.sources} == {
+        "fundamentus",
+        "statusinvest",
+        "brapi",
+        "cvm",
+    }
     assert "PETR4" in settings.universe.stocks
     assert settings.app_env == "local"
     assert settings.brapi_token is None
