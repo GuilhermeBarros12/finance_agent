@@ -13,6 +13,10 @@
 
 Números próximos não bastam para `verified`: sem `comparable`, o resultado é `incomparable`. Nenhum campo está `comparable` hoje, e só o autor altera isso (P-04).
 
+## Data-base presumida (`reference_date_from`)
+
+Uma fonte que não informa data-base pode ser autorizada, métrica a métrica, a presumir na comparação a data-base de outra fonte da mesma métrica (hoje, `fundamentus` presume a da `cvm` em P/L, P/VP e ROE; decisão da P-23). A fonte citada precisa existir na métrica, declarar `reference_date_available: true` e não presumir de ninguém. A observação continua sem data, e o motivo do campo registra a presunção.
+
 ## Roteiro para o autor preencher (P-04)
 
 Para cada um de `price_to_book`, `price_to_earnings`, `dividend_yield` e `roe`:

@@ -134,6 +134,7 @@ Regras de interface (ADR 0002, E8 a E10, E18). Valem para as tarefas T21a a T21f
 | T11 | Adaptador brapi | sim | T10 |
 | T12 | Adaptador Fundamentus | sim | T07, T10 |
 | T13 | Adaptador de dados abertos da CVM | sim | T07, T10, T11 |
+| T13b | Data-base presumida do Fundamentus a partir da CVM | sim | T12, T13, T14 |
 | T14 | Validação por campo | sim | T07, T10 |
 | T15 | Pipeline, CLI e publicação | sim | T09, T11, T14 |
 | T16 | Workflow diário e alerta de idade | não (HUMANO) | T15, T22a |
@@ -375,6 +376,23 @@ Ordem sugerida para a execução autônoma: T02, T03, T05, T06, T07, T08, T10, T
   10. Atualize os testes e fixtures que usam `statusinvest` como segunda fonte para usar `cvm`, sem perder cobertura.
   11. Fixture sintética: um ZIP montado no teste a partir de CSVs escritos à mão, no formato da seção 4, com uma companhia fictícia (`DEMO3`), um DFP, um ITR com duas versões do mesmo período, contas com códigos diferentes dos da PETR4 e ações em milhares para uma segunda companhia.
 - **Pronto quando:** testes cobrem: lucro de 12 meses a partir de DFP e ITR; maior versão escolhida; conta localizada pela descrição com código diferente; P/L e P/VP por classe com a mesma companhia; ROE; escala `MIL`; `share_count_scale`; a verificação de sanidade do passo 6; cada caso de `missing` do passo 8; `raw_value` com entradas e fórmula; nenhum `float` no caminho.
+
+### T13b — Data-base presumida do Fundamentus a partir da CVM
+
+> Decisão do autor de 2026-12-31 (pendência P-23, opção "herdar a data da CVM").
+
+- **Quem:** agente. **Depende de:** T12, T13, T14.
+- **Por quê:** a T14 só compara duas observações com data-base conhecida e igual. O Fundamentus não informa data-base, então P/L, P/VP e ROE saem sempre `incomparable` com `reference_date_unknown`. A conferência de 2026-12-27 (`docs/source-methodologies/estrutura-paginas.md`, seção 4) mostrou que, nos mesmos balanços, os números das duas fontes coincidem.
+- **Referências:** `docs/adr/0003-segunda-fonte-cvm.md`; README 7.3 e 7.6; `collector/src/collector/validation/comparability.py` e `engine.py`.
+- **Regra:** quando uma das observações do par não tem `reference_at` e a fonte dela está autorizada em configuração a **presumir** a data-base de outra fonte do mesmo ativo e métrica, a comparação usa a data-base da outra observação. A presunção nunca é escondida.
+- **Passos:**
+  1. Em `config/methodologies.yaml`, declare a autorização por fonte e métrica, sem fixar nomes no código. Exemplo: em `price_to_earnings`, `price_to_book` e `roe`, a fonte `fundamentus` com `reference_date_from: cvm`. Valide o campo em `settings.py` (a fonte citada precisa existir na mesma métrica e ter data-base própria).
+  2. A observação do Fundamentus **continua com `reference_at` nulo** no banco. Não grave a data presumida na observação: ela não veio da fonte.
+  3. Em `comparability.py`, com a autorização presente e a outra observação com data-base, trate o par como tendo a mesma data-base. Sem autorização, ou com as duas sem data, o comportamento atual (`reference_date_unknown`) continua.
+  4. Registre a presunção na validação: o `reason` do campo (inclusive no modo de calibragem, depois do prefixo `uncalibrated:`) deve dizer que a data-base do Fundamentus foi presumida igual à da CVM, com a data. Se o contrato de `FieldValidation` tiver campo mais adequado, use-o; não mude o schema do banco só para isso.
+  5. A interface e o agente já mostram o `reason`? Confira. Se o motivo não aparecer para o usuário no estado `verified` ou `divergent`, acrescente um aviso curto na célula ou no detalhe do campo ("data-base do Fundamentus presumida igual à do último balanço da CVM"), sem indicar só por cor.
+  6. Atualize a nota da P-23 em `docs/pendencias.md` (resolvida), `docs/data-dictionary.md` e a seção "Consequências" do ADR 0003 com o risco conhecido: logo depois da publicação de um balanço novo, o Fundamentus pode ainda estar no anterior, e isso aparece como divergência.
+- **Pronto quando:** testes cobrem: par Fundamentus sem data × CVM com data, autorizado, passa à tolerância; o mesmo par sem autorização continua `reference_date_unknown`; duas observações sem data continuam incomparáveis; a observação do Fundamentus segue sem `reference_at`; o `reason` registra a presunção e a data, com e sem modo de calibragem; configuração inválida (fonte inexistente na métrica) é recusada.
 
 ### T14 — Validação por campo
 

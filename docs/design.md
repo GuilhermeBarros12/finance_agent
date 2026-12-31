@@ -86,6 +86,7 @@ Padrões novos, usados em `frontend/src/features/chat/`:
 
 - **Tabela que vira cartões.** Abaixo de 768 px cada ativo é um cartão (título, selo de estado, conteúdo); a partir de 768 px é uma `<table>` com cabeçalhos de coluna e de linha. Só um dos dois existe no DOM (`matchMedia`), para não duplicar conteúdo para leitor de tela.
 - **Divergência sem lado.** Os valores de um campo `divergent` usam a mesma caixa, o mesmo tamanho e o mesmo peso; a diferença e o limite vêm do servidor. O valor em destaque (serifa grande) só existe em `verified` e `single_source`.
+- **Ressalva do campo** (T13b): em `verified` e `divergent`, o motivo do servidor, quando houver (hoje, a data-base presumida), aparece sempre visível como "Nota: ...", com ícone de informação e texto de rótulo; não muda o selo nem usa só cor.
 - **Expansão** (`verified`): botão com `aria-expanded` e `aria-controls`; o painel traz as outras fontes e a diferença entre elas.
 - **Aviso de lote desatualizado ou vencido** no cabeçalho: ícone, texto e cor (âmbar ou carmim). O estado do cabeçalho é o do catálogo, se descreve o mesmo snapshot; senão, o pior estado registrado na resposta.
 - **Valores**: uma única função (`format.ts`) formata a string decimal em pt-BR (milhar com ponto, vírgula decimal, escala preservada; `%`, `R$`, `p.p.` para diferença de percentuais). Valor ilegível mostra ícone e "valor inválido".

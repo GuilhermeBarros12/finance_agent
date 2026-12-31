@@ -343,7 +343,7 @@ test('legibilidade: valores curtos, tickers, selos e fontes não quebram; anywhe
   // Só os motivos (texto livre do servidor) podem quebrar em qualquer ponto.
   const anywhere = [...root.querySelectorAll('[class*="overflow-wrap:anywhere"]')]
   expect(anywhere.length).toBeGreaterThan(0)
-  for (const el of anywhere) expect(el.textContent).toMatch(/^Motivo: /)
+  for (const el of anywhere) expect(el.textContent).toMatch(/^(Motivo|Nota): /)
   // O rótulo e o valor de diferença/limite empilham em tela estreita.
   const dl = cell('DEMO3', 'price_to_book').querySelector('dl')!
   // Tabela (largura garantida): rótulo e valor lado a lado, sem depender da janela.
@@ -376,4 +376,20 @@ test('single_source com mais de uma observação é dado incompleto, não escolh
   const c = screen.getByTestId('cell-v-single')
   expect(c.textContent).toContain('Dado incompleto.')
   expect(c.textContent).not.toMatch(/0,90|5,55/)
+})
+
+test('data-base presumida: a ressalva aparece em conferido e divergente, sem precisar expandir', () => {
+  const note = 'data-base do Fundamentus presumida igual à do último balanço da CVM (30/06/2026)'
+  const raw = seedPayload()
+  const validations = (raw.evidence as { validations: { validation_id: string; reason: string | null }[] }).validations
+  for (const v of validations) if (v.validation_id === 'v-pvp' || v.validation_id === 'v-div') v.reason = note
+  render(<MetricTable payload={payloadOf(raw)} />)
+  for (const metric of ['price_to_book', 'roe']) {
+    expect(within(cell('DEMO3', metric)).getByText(`Nota: ${note}`).closest('[hidden]')).toBeNull()
+  }
+})
+
+test('conferido sem motivo não mostra ressalva', () => {
+  render(<MetricTable payload={payloadOf(seedPayload())} />)
+  expect(within(cell('DEMO3', 'price_to_book')).queryByText(/^Nota:/)).toBeNull()
 })
